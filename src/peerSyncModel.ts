@@ -390,10 +390,15 @@ function receipt(raw: Scalar): WorkoutSync {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid Autumn sync receipt.");
   const data = value as Record<string, unknown>;
   if (!STATUSES.includes(String(data.status))) throw new Error("Invalid Autumn sync status.");
-  const allowed = ["status", "message", "projectId", "projectName", "autumnSessionId", "syncedAt"];
+  const allowed = ["status", "message", "projectId", "projectName", "subprojects", "autumnSessionId", "syncedAt"];
   if (Object.keys(data).some((key) => !allowed.includes(key))) throw new Error("Sync receipts cannot contain credentials or unknown fields.");
   for (const field of ["message", "projectName", "syncedAt"]) if (field in data && typeof data[field] !== "string") throw new Error("Invalid Autumn sync receipt text.");
   for (const field of ["projectId", "autumnSessionId"]) if (field in data && (typeof data[field] !== "number" || !Number.isSafeInteger(data[field]) || (data[field] as number) <= 0)) throw new Error("Invalid Autumn session identity.");
+  if ("subprojects" in data && (!Array.isArray(data.subprojects) || data.subprojects.some((subproject) =>
+    !subproject || typeof subproject !== "object" || Object.keys(subproject).length !== 2 ||
+    !Number.isSafeInteger(subproject.id) || subproject.id <= 0 ||
+    typeof subproject.name !== "string" || !subproject.name.trim()
+  ))) throw new Error("Invalid Autumn subprojects.");
   if (data.syncedAt && !Number.isFinite(Date.parse(data.syncedAt as string))) throw new Error("Invalid Autumn sync date.");
   return data as WorkoutSync;
 }

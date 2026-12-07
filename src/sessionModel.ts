@@ -30,6 +30,7 @@ export type WorkoutSync = {
   message?: string;
   projectId?: number;
   projectName?: string;
+  subprojects?: { id: number; name: string }[];
   autumnSessionId?: number;
   syncedAt?: string;
 };

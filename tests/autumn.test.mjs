@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  applyAutumnWorkoutUpdate, buildAutumnSessionPayload, linkedAutumnSessionId, pushWorkoutToAutumn,
+  applyAutumnWorkoutUpdate, buildAutumnSessionPayload, linkedAutumnSessionId, listAutumnProjects, pushWorkoutToAutumn,
   readAutumnWorkoutUpdate, signInToAutumn,
 } from "../src/autumn.ts";
 
@@ -44,6 +44,39 @@ test("posts a completed session with token auth and returns the Autumn ID", asyn
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers.get("Authorization"), "Token local-test-token");
   assert.equal(JSON.parse(request.options.body).uuid, session.id);
+  assert.equal("subproject_ids" in JSON.parse(request.options.body), false);
+});
+
+test("loads subprojects for each project across Autumn project pages", async () => {
+  const firstPage = Array.from({ length: 500 }, (_, index) => ({ id: index + 1, name: `Project ${index + 1}` }));
+  const gym = { id: 501, name: "Gym", status: "active", subprojects: [
+    { id: 83, name: "Strength", project_id: 501 },
+    { id: 84, name: "Conditioning", project_id: 501 },
+  ] };
+  const offsets = [];
+  const projects = await listAutumnProjects(settings, async (url) => {
+    const { pathname, searchParams } = new URL(url);
+    assert.equal(pathname, "/api/v2/projects/");
+    assert.equal(searchParams.get("include"), "subprojects");
+    const offset = Number(searchParams.get("offset"));
+    offsets.push(offset);
+    return Response.json({ total: 501, projects: offset === 0 ? firstPage : [gym] });
+  });
+  assert.deepEqual(offsets, [0, 500]);
+  assert.equal(projects.length, 501);
+  assert.deepEqual(projects[0].subprojects, []);
+  assert.deepEqual(projects[500].subprojects, [{ id: 83, name: "Strength" }, { id: 84, name: "Conditioning" }]);
+});
+
+test("posts the parent project and every selected subproject with the original workout UUID", async () => {
+  const destination = { ...settings, subprojects: [{ id: 83, name: "Strength" }, { id: 84, name: "Conditioning" }] };
+  await pushWorkoutToAutumn(destination, session, async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), {
+      ...buildAutumnSessionPayload(session, settings.projectId),
+      subproject_ids: [83, 84],
+    });
+    return Response.json({ id: 321 }, { status: 201 });
+  });
 });
 
 test("sign-in sends the password transiently and returns only the token", async () => {

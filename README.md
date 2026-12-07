@@ -108,7 +108,7 @@ Edits sync to paired Rolling PPL browsers. For a workout linked to Autumn, use *
 
 ## Autumn sync
 
-Open **More → Autumn**, connect with an Autumn username/password or API token, and choose the current gym project. The password is used only for sign-in and is never stored. The returned token stays in that browser and is excluded from Rolling PPL backups.
+Open **More → Autumn**, connect with an Autumn username/password or API token, and choose the current gym project. Select any subprojects you want to apply to new workouts. The password is used only for sign-in and is never stored. The returned token stays in that browser and is excluded from Rolling PPL backups.
 
 Once connected, each saved workout is sent automatically. The workout summary shows Sending, Synced, or the failure reason with **Try again**; the Autumn button shows a count of failed sessions. Sessions from the last three days that never reached Autumn (closed tab, offline) are retried when the app opens or comes back online. Autumn deduplicates by session ID, so retries never create duplicates.
 

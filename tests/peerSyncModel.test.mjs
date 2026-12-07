@@ -116,6 +116,15 @@ const s=snapshot(workout()),m=merge(createSyncDoc(s),createSyncDoc(structuredClo
 assert.equal(p.completed.length,1);assert.equal(p.history[exercise].length,1);assert.ok(p.completed[0].exercises[0].sets.every(s=>s.id));assert.deepEqual(listSyncConflicts(m),[]);assert.deepEqual(projectSyncDoc(A.load(A.save(m))),p);
 });
 test('equivalent receipt key ordering does not create conflicts',()=>{const a=snapshot(workout()),b=structuredClone(a);a.completed[0].sync={status:'synced',projectId:3,autumnSessionId:42};b.completed[0].sync={autumnSessionId:42,status:'synced',projectId:3};assert.deepEqual(listSyncConflicts(merge(createSyncDoc(a),createSyncDoc(b))),[]);});
+test('preserves Autumn subprojects in a workout sync receipt', () => {
+  const saved = workout();
+  saved.sync = {
+    status: 'synced', projectId: 3, projectName: 'Gym', autumnSessionId: 42,
+    subprojects: [{ id: 7, name: 'Strength' }, { id: 8, name: 'Conditioning' }],
+  };
+  const doc = A.load(A.save(createSyncDoc(snapshot(saved))));
+  assert.deepEqual(projectSyncDoc(doc).completed[0].sync, saved.sync);
+});
 test('preexisting histories form a union and empty browser does not override next',()=>{const a=snapshot(workout('a')),b=snapshot(workout('b','2026-09-02'));a.next=b.next='pull';const m=merge(merge(createSyncDoc(a),createSyncDoc(b)),createSyncDoc()),p=projectSyncDoc(m);assert.equal(p.completed.length,2);assert.equal(p.history[exercise].length,2);assert.equal(p.next,'pull');assert.deepEqual(listSyncConflicts(m),[]);});
 test('independent note and set edits both survive in workout and derived history',()=>{const base=createSyncDoc(snapshot(workout()));const a=edit(A.clone(base),s=>{s.completed[0].note='Laptop note';}),b=edit(A.clone(base),s=>{s.completed[0].exercises[0].sets[0].reps='10';}),m=merge(a,b),p=projectSyncDoc(m);assert.equal(p.completed[0].note,'Laptop note');assert.equal(p.completed[0].exercises[0].sets[0].reps,'10');assert.equal(p.history[exercise][0].sets[0].reps,'10');assert.deepEqual(listSyncConflicts(m),[]);});
 test('same-field edits retain both values, explicit resolution and later correction converge',()=>{const base=createSyncDoc(snapshot(workout()));const a=edit(A.clone(base),s=>{s.completed[0].exercises[0].sets[0].reps='9';}),b=edit(A.clone(base),s=>{s.completed[0].exercises[0].sets[0].reps='10';});let m=merge(a,b);const c=listSyncConflicts(m);assert.equal(c.length,1);assert.match(c[0].label,/Barbell bench press.*set 1.*reps/);assert.deepEqual(c[0].options.map(o=>o.value).sort(),['10','9']);m=choose(m,c[0].key,'9');assert.equal(projectSyncDoc(m).completed[0].exercises[0].sets[0].reps,'9');assert.deepEqual(listSyncConflicts(m),[]);m=edit(m,s=>{s.completed[0].exercises[0].sets[0].reps='12';});assert.equal(projectSyncDoc(m).completed[0].exercises[0].sets[0].reps,'12');assert.deepEqual(listSyncConflicts(m),[]);});

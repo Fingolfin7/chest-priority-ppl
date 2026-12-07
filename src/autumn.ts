@@ -1,14 +1,15 @@
-import type { CompletedWorkout } from "./sessionModel.ts";
+import type { CompletedWorkout, WorkoutSync } from "./sessionModel.ts";
 import { workoutSummary } from "./sessionModel.ts";
 
 export const DEFAULT_AUTUMN_URL = "https://autumn-lg0b.onrender.com";
 
-export type AutumnSettings = {
+type AutumnDestination = Pick<WorkoutSync, "projectId" | "projectName" | "subprojects">;
+type AutumnSubproject = NonNullable<AutumnDestination["subprojects"]>[number];
+
+export type AutumnSettings = AutumnDestination & {
   baseUrl: string;
   token: string;
   username: string;
-  projectId?: number;
-  projectName?: string;
 };
 
 export type AutumnProject = {
@@ -16,7 +17,16 @@ export type AutumnProject = {
   name: string;
   status?: string;
   context?: string | { name?: string };
+  subprojects: AutumnSubproject[];
 };
+
+export function autumnDestinationLabel({ projectName, subprojects }: AutumnDestination) {
+  return projectName && [projectName, ...(subprojects ?? []).map(({ name }) => name)].join(" · ");
+}
+
+export function autumnDestination({ projectId, projectName, subprojects }: AutumnDestination): AutumnDestination {
+  return { projectId, projectName, subprojects };
+}
 
 type FetchLike = typeof fetch;
 
@@ -105,17 +115,32 @@ export async function getAutumnAccount(settings: AutumnSettings, fetcher: FetchL
 
 export async function listAutumnProjects(settings: AutumnSettings, fetcher: FetchLike = fetch): Promise<AutumnProject[]> {
   if (!settings.token) throw new Error("Connect to Autumn first.");
-  const payload = await autumnRequest(settings, "/api/v2/projects/?limit=500&ordering=name", {}, fetcher);
-  const projects = Array.isArray(payload.projects) ? payload.projects : [];
-  return projects
-    .filter((project): project is Record<string, unknown> => Boolean(project && typeof project === "object"))
-    .map((project) => ({
-      id: Number(project.id),
-      name: String(project.name || ""),
-      status: typeof project.status === "string" ? project.status : undefined,
-      context: project.context as AutumnProject["context"],
-    }))
-    .filter((project) => Number.isInteger(project.id) && project.id > 0 && project.name);
+  const projects: AutumnProject[] = [];
+  const limit = 500;
+  for (let offset = 0; ; offset += limit) {
+    const path = `/api/v2/projects/?limit=${limit}&offset=${offset}&ordering=name&include=subprojects`;
+    const payload = await autumnRequest(settings, path, {}, fetcher);
+    const page = Array.isArray(payload.projects) ? payload.projects : [];
+    for (const project of page) {
+      if (!project || typeof project !== "object") continue;
+      const id = Number(project.id);
+      if (!Number.isSafeInteger(id) || id <= 0 || typeof project.name !== "string" || !project.name.trim()) continue;
+      const subprojects: unknown[] = Array.isArray(project.subprojects) ? project.subprojects : [];
+      projects.push({
+        id,
+        name: project.name,
+        status: typeof project.status === "string" ? project.status : undefined,
+        context: project.context as AutumnProject["context"],
+        subprojects: subprojects.flatMap((subproject) => {
+          if (!subproject || typeof subproject !== "object") return [];
+          const { id, name } = subproject as Record<string, unknown>;
+          return typeof id === "number" && Number.isSafeInteger(id) && id > 0 &&
+            typeof name === "string" && name.trim() ? [{ id, name }] : [];
+        }),
+      });
+    }
+    if (page.length < limit || (typeof payload.total === "number" && offset + page.length >= payload.total)) return projects;
+  }
 }
 
 function autumnUpdateValues(session: CompletedWorkout): UpdateValues {
@@ -126,9 +151,10 @@ function autumnUpdateValues(session: CompletedWorkout): UpdateValues {
   };
 }
 
-export function buildAutumnSessionPayload(session: CompletedWorkout, projectId: number) {
+export function buildAutumnSessionPayload(session: CompletedWorkout, projectId: number, subprojects?: AutumnSubproject[]) {
   return {
     project_id: projectId,
+    ...(subprojects?.length ? { subproject_ids: subprojects.map(({ id }) => id) } : {}),
     ...autumnUpdateValues(session),
     uuid: session.id,
   };
@@ -144,7 +170,7 @@ export async function pushWorkoutToAutumn(
   const payload = await autumnRequest(settings, "/api/v2/sessions/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildAutumnSessionPayload(session, settings.projectId)),
+    body: JSON.stringify(buildAutumnSessionPayload(session, settings.projectId, settings.subprojects)),
   }, fetcher);
   const id = Number(payload.id);
   if (!Number.isInteger(id) || id <= 0) throw new Error("Autumn saved the session but did not return its ID.");
