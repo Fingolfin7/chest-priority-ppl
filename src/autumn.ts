@@ -12,13 +12,45 @@ export type AutumnSettings = AutumnDestination & {
   username: string;
 };
 
+export type AutumnMetric = { name: string; unit: string };
+
 export type AutumnProject = {
   id: number;
   name: string;
   status?: string;
   context?: string | { name?: string };
   subprojects: AutumnSubproject[];
+  metric?: AutumnMetric;
 };
+
+function parseMetric(value: unknown): AutumnMetric | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { name, unit } = value as Record<string, unknown>;
+  return typeof name === "string" && name.trim() ? { name, unit: typeof unit === "string" ? unit : "" } : undefined;
+}
+
+const KG_UNIT = /^(kg|kgs|kilos?|kilograms?)$/i;
+const LB_UNIT = /^(lb|lbs|pounds?)$/i;
+
+/** A project number Rolling PPL can log bodyweight into: a weight unit, or a "weight" name with no unit. */
+export function isBodyweightMetric(metric?: AutumnMetric): metric is AutumnMetric {
+  if (!metric) return false;
+  const unit = metric.unit.trim();
+  return KG_UNIT.test(unit) || LB_UNIT.test(unit) || (!unit && /weight/i.test(metric.name));
+}
+
+/** Bodyweight in kilograms, converted to the project's unit, or undefined when it cannot be logged there. */
+export function autumnBodyweight(kg: string | number, metric?: AutumnMetric): number | undefined {
+  if (!isBodyweightMetric(metric)) return undefined;
+  const text = String(kg).trim();
+  const value = Number(text);
+  if (!text || !Number.isFinite(value) || value <= 0) return undefined;
+  return LB_UNIT.test(metric.unit.trim()) ? Math.round(value * 2.20462 * 10) / 10 : value;
+}
+
+export function autumnMetricLabel({ name, unit }: AutumnMetric) {
+  return unit.trim() ? `${name} (${unit.trim()})` : name;
+}
 
 export function autumnDestinationLabel({ projectName, subprojects }: AutumnDestination) {
   return projectName && [projectName, ...(subprojects ?? []).map(({ name }) => name)].join(" · ");
@@ -30,8 +62,9 @@ export function autumnDestination({ projectId, projectName, subprojects }: Autum
 
 type FetchLike = typeof fetch;
 
-type UpdateValues = { start: string; end: string; note: string };
-const updateFields = ["start", "end", "note"] as const;
+// bodyweight is in the project's metric unit, "" when there is none.
+type UpdateValues = { start: string; end: string; note: string; bodyweight: string };
+const updateFields = ["start", "end", "note", "bodyweight"] as const;
 export type AutumnUpdateField = typeof updateFields[number];
 
 export type AutumnUpdatePreview = {
@@ -40,12 +73,15 @@ export type AutumnUpdatePreview = {
   sessionId: number;
   version: number;
   projectName: string;
+  metric?: AutumnMetric;
   before: UpdateValues;
   after: UpdateValues;
   fields: AutumnUpdateField[];
 };
 
-class AutumnResponseError extends Error {
+export type AutumnSessionPatch = { start?: string; end?: string; note?: string; reading?: number | null };
+
+export class AutumnResponseError extends Error {
   readonly status: number;
 
   constructor(message: string, status: number) {
@@ -86,7 +122,7 @@ async function responsePayload(response: Response) {
   return payload;
 }
 
-async function autumnRequest(settings: AutumnSettings, path: string, options: RequestInit = {}, fetcher: FetchLike = fetch, includeAuth = true) {
+export async function autumnRequest(settings: AutumnSettings, path: string, options: RequestInit = {}, fetcher: FetchLike = fetch, includeAuth = true) {
   if (!baseUrl(settings)) throw new Error("Add the Autumn URL first.");
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
@@ -137,25 +173,35 @@ export async function listAutumnProjects(settings: AutumnSettings, fetcher: Fetc
           return typeof id === "number" && Number.isSafeInteger(id) && id > 0 &&
             typeof name === "string" && name.trim() ? [{ id, name }] : [];
         }),
+        metric: parseMetric(project.metric),
       });
     }
     if (page.length < limit || (typeof payload.total === "number" && offset + page.length >= payload.total)) return projects;
   }
 }
 
-function autumnUpdateValues(session: CompletedWorkout): UpdateValues {
+/** The project's number, read fresh so a metric added or changed in Autumn is respected. */
+export async function getAutumnProjectMetric(settings: AutumnSettings, projectId: number, fetcher: FetchLike = fetch) {
+  const payload = await autumnRequest(settings, `/api/v2/projects/${projectId}`, { cache: "no-store" }, fetcher);
+  return parseMetric(payload.metric);
+}
+
+function autumnUpdateValues(session: CompletedWorkout, metric?: AutumnMetric): UpdateValues {
   return {
     start: session.startedAt,
     end: session.endedAt,
     note: workoutSummary(session),
+    bodyweight: String(autumnBodyweight(session.bodyweight, metric) ?? ""),
   };
 }
 
-export function buildAutumnSessionPayload(session: CompletedWorkout, projectId: number, subprojects?: AutumnSubproject[]) {
+export function buildAutumnSessionPayload(session: CompletedWorkout, projectId: number, subprojects?: AutumnSubproject[], reading?: number) {
+  const { start, end, note } = autumnUpdateValues(session);
   return {
     project_id: projectId,
     ...(subprojects?.length ? { subproject_ids: subprojects.map(({ id }) => id) } : {}),
-    ...autumnUpdateValues(session),
+    start, end, note,
+    ...(reading === undefined ? {} : { reading }),
     uuid: session.id,
   };
 }
@@ -167,10 +213,13 @@ export async function pushWorkoutToAutumn(
 ) {
   if (!settings.token) throw new Error("Connect to Autumn before syncing.");
   if (!settings.projectId || !settings.projectName) throw new Error("Choose the Autumn project for gym sessions.");
+  // Autumn rejects a reading for a project without a number, so check before sending one.
+  const metric = session.bodyweight.trim() ? await getAutumnProjectMetric(settings, settings.projectId, fetcher) : undefined;
+  const reading = autumnBodyweight(session.bodyweight, metric);
   const payload = await autumnRequest(settings, "/api/v2/sessions/", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(buildAutumnSessionPayload(session, settings.projectId, settings.subprojects)),
+    body: JSON.stringify(buildAutumnSessionPayload(session, settings.projectId, settings.subprojects, reading)),
   }, fetcher);
   const id = Number(payload.id);
   if (!Number.isInteger(id) || id <= 0) throw new Error("Autumn saved the session but did not return its ID.");
@@ -183,7 +232,9 @@ export function linkedAutumnSessionId(session: CompletedWorkout) {
 }
 
 function sameValue(field: AutumnUpdateField, left: string, right: string) {
-  return field === "note" ? left === right : Date.parse(left) === Date.parse(right);
+  if (field === "note") return left === right;
+  if (field === "bodyweight") return left === right || (left !== "" && right !== "" && Number(left) === Number(right));
+  return Date.parse(left) === Date.parse(right);
 }
 
 export async function readAutumnWorkoutUpdate(
@@ -195,7 +246,7 @@ export async function readAutumnWorkoutUpdate(
   if (!sessionId) throw new Error("This workout has no linked Autumn session.");
   if (!settings.token) throw new Error("Connect to Autumn in More → Autumn to review this update.");
 
-  const remote = await autumnRequest(settings, `/api/v2/sessions/${sessionId}/`, { cache: "no-store" }, fetcher);
+  const remote = await autumnRequest(settings, `/api/v2/sessions/${sessionId}`, { cache: "no-store" }, fetcher);
   if (remote.id !== sessionId || remote.uuid !== session.id.toLowerCase()) {
     throw new Error("This Autumn session belongs to a different workout. Check your Autumn connection.");
   }
@@ -206,14 +257,20 @@ export async function readAutumnWorkoutUpdate(
       (typeof note !== "string" && note !== null)) {
     throw new Error("Autumn did not return a completed session with the fields needed to review this update.");
   }
-  const project = remote.project as { name?: unknown } | undefined;
-  const before = { start, end, note: note ?? "" };
-  const after = autumnUpdateValues(session);
+  const project = remote.project as { id?: unknown; name?: unknown } | undefined;
+  const reading = remote.reading && typeof remote.reading === "object" ? remote.reading as Record<string, unknown> : undefined;
+  let metric = parseMetric(reading);
+  if (!metric && session.bodyweight.trim() && typeof project?.id === "number") {
+    metric = await getAutumnProjectMetric(settings, project.id, fetcher);
+  }
+  if (!isBodyweightMetric(metric)) metric = undefined;
+  const before = { start, end, note: note ?? "", bodyweight: typeof reading?.value === "number" ? String(reading.value) : "" };
+  const after = autumnUpdateValues(session, metric);
   return {
     settings, workoutId: session.id, sessionId, version,
     projectName: typeof project?.name === "string" ? project.name : "",
-    before, after,
-    fields: updateFields.filter((field) => !sameValue(field, before[field], after[field])),
+    metric, before, after,
+    fields: updateFields.filter((field) => (field !== "bodyweight" || metric) && !sameValue(field, before[field], after[field])),
   };
 }
 
@@ -222,10 +279,12 @@ export function buildAutumnWorkoutUpdatePatch(
   selected: readonly AutumnUpdateField[],
   note: string,
 ) {
-  const patch: Partial<UpdateValues> = {};
+  const patch: AutumnSessionPatch = {};
   for (const field of preview.fields) {
     const value = field === "note" ? note.trim() : preview.after[field];
-    if (selected.includes(field) && !sameValue(field, value, preview.before[field])) patch[field] = value;
+    if (!selected.includes(field) || sameValue(field, value, preview.before[field])) continue;
+    if (field === "bodyweight") patch.reading = value === "" ? null : Number(value);
+    else patch[field] = value;
   }
   return patch;
 }
@@ -244,7 +303,7 @@ export async function applyAutumnWorkoutUpdate(
   if (!session || session.id !== preview.workoutId || linkedAutumnSessionId(session) !== preview.sessionId) {
     throw new Error("The linked workout changed. Review the update again.");
   }
-  const current = autumnUpdateValues(session);
+  const current = autumnUpdateValues(session, preview.metric);
   if (updateFields.some((field) => !sameValue(field, current[field], preview.after[field]))) {
     throw new Error("This workout changed while you were reviewing it. Review the update again.");
   }
@@ -254,7 +313,7 @@ export async function applyAutumnWorkoutUpdate(
     throw new Error("The selected changes would end the session before it starts.");
   }
   try {
-    await autumnRequest(settings, `/api/v2/sessions/${preview.sessionId}/`, {
+    await autumnRequest(settings, `/api/v2/sessions/${preview.sessionId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "If-Match": String(preview.version) },
       body: JSON.stringify(patch),

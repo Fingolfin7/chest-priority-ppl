@@ -13,7 +13,7 @@ type Review = {
 };
 type UpdateState = Review | { kind: "idle"; message: string } | { kind: "error"; message: string } | { kind: "loading" };
 
-const labels = { start: "Start time", end: "Finish time", note: "Workout note" };
+const labels = { start: "Start time", end: "Finish time", note: "Workout note", bodyweight: "Bodyweight" };
 
 function displayedTime(value: string) {
   return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
@@ -76,6 +76,7 @@ export function AutumnSessionUpdate({ session, settings, getSession }: {
   }
 
   const { preview, selected, note } = state;
+  const reading = (value: string) => value ? `${value}${preview.metric?.unit.trim() ? ` ${preview.metric.unit.trim()}` : ""}` : "No reading";
   if (!preview.fields.length) {
     return <div className="autumn-session-update">
       <p role="status">The linked Autumn session already matches this workout.</p>
@@ -102,11 +103,14 @@ export function AutumnSessionUpdate({ session, settings, getSession }: {
       </label>
       <div className="autumn-change-values">
         <div><span>Current Autumn value</span>
-          {field === "note" ? <pre>{preview.before.note || "No note"}</pre> : <time dateTime={preview.before[field]}>{displayedTime(preview.before[field])}</time>}
+          {field === "note" ? <pre>{preview.before.note || "No note"}</pre>
+            : field === "bodyweight" ? <strong>{reading(preview.before.bodyweight)}</strong>
+            : <time dateTime={preview.before[field]}>{displayedTime(preview.before[field])}</time>}
         </div>
         {field === "note" ? <label><span>Note to send</span>
           <textarea rows={6} value={note} readOnly={!selected.includes("note")} onChange={(event) => setState({ ...state, note: event.target.value })} />
-        </label> : <div><span>Rolling PPL value</span><time dateTime={preview.after[field]}>{displayedTime(preview.after[field])}</time></div>}
+        </label> : field === "bodyweight" ? <div><span>Rolling PPL value</span><strong>{reading(preview.after.bodyweight)}</strong></div>
+          : <div><span>Rolling PPL value</span><time dateTime={preview.after[field]}>{displayedTime(preview.after[field])}</time></div>}
       </div>
     </fieldset>)}
     {invalidRange && <p className="form-error" role="status">The selected changes would end the session before it starts.</p>}

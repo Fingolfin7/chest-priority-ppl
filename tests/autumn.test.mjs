@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  applyAutumnWorkoutUpdate, buildAutumnSessionPayload, linkedAutumnSessionId, listAutumnProjects, pushWorkoutToAutumn,
+  applyAutumnWorkoutUpdate, autumnBodyweight, buildAutumnSessionPayload, linkedAutumnSessionId, listAutumnProjects, pushWorkoutToAutumn,
   readAutumnWorkoutUpdate, signInToAutumn,
 } from "../src/autumn.ts";
 
@@ -71,6 +71,7 @@ test("loads subprojects for each project across Autumn project pages", async () 
 test("posts the parent project and every selected subproject with the original workout UUID", async () => {
   const destination = { ...settings, subprojects: [{ id: 83, name: "Strength" }, { id: 84, name: "Conditioning" }] };
   await pushWorkoutToAutumn(destination, session, async (_url, options) => {
+    if (options.method !== "POST") return Response.json({ id: 67, metric: null });
     assert.deepEqual(JSON.parse(options.body), {
       ...buildAutumnSessionPayload(session, settings.projectId),
       subproject_ids: [83, 84],
@@ -120,7 +121,7 @@ test("previews the linked session and patches only selected fields with its vers
   await applyAutumnWorkoutUpdate(settings, edited, preview, ["end"], preview.after.note, fetcher);
   assert.equal(requests.length, 2);
   for (const { url, options } of requests) {
-    assert.equal(url, "https://autumn.example/api/v2/sessions/321/");
+    assert.equal(url, "https://autumn.example/api/v2/sessions/321");
     assert.equal(options.headers.get("Authorization"), "Token local-test-token");
   }
   assert.equal(requests[1].options.method, "PATCH");
@@ -198,4 +199,78 @@ test("rejects a time selection that would end the session before it starts", asy
   const later = { ...edited, startedAt: "2026-08-23T06:05:00Z" };
   const preview = await readAutumnWorkoutUpdate(settings, later, async () => Response.json(current));
   await assert.rejects(() => applyAutumnWorkoutUpdate(settings, later, preview, ["start"], preview.after.note, () => assert.fail("Invalid date range")), /before it starts/);
+});
+
+const bodyweightMetric = { name: "Bodyweight", unit: "kg", kind: "latest", start_value: 59, target_value: 67 };
+
+test("logs the finishing bodyweight as a reading when the gym project tracks bodyweight", async () => {
+  const requests = [];
+  const result = await pushWorkoutToAutumn(settings, session, async (url, options) => {
+    requests.push({ url, options });
+    return options.method === "POST" ? Response.json({ id: 321 }, { status: 201 }) : Response.json({ id: 67, metric: bodyweightMetric });
+  });
+  assert.deepEqual(result, { id: 321 });
+  assert.equal(requests[0].url, "https://autumn.example/api/v2/projects/67");
+  assert.equal(requests[1].url, "https://autumn.example/api/v2/sessions/");
+  assert.equal(JSON.parse(requests[1].options.body).reading, 64.6);
+});
+
+test("leaves the reading out when the project has no bodyweight number or the workout has no bodyweight", async () => {
+  for (const metric of [null, { name: "Pages", unit: "pages", kind: "total" }]) {
+    await pushWorkoutToAutumn(settings, session, async (_url, options) => {
+      if (options.method !== "POST") return Response.json({ id: 67, metric });
+      assert.equal("reading" in JSON.parse(options.body), false);
+      return Response.json({ id: 321 }, { status: 201 });
+    });
+  }
+  let requests = 0;
+  await pushWorkoutToAutumn(settings, { ...session, bodyweight: "" }, async (_url, options) => {
+    requests += 1;
+    assert.equal(options.method, "POST");
+    assert.equal("reading" in JSON.parse(options.body), false);
+    return Response.json({ id: 321 }, { status: 201 });
+  });
+  assert.equal(requests, 1);
+});
+
+test("converts bodyweight into a pound metric and ignores unusable values", () => {
+  assert.equal(autumnBodyweight("64.6", { name: "Weight", unit: "lb" }), 142.4);
+  assert.equal(autumnBodyweight("64.6", { name: "Bodyweight", unit: "" }), 64.6);
+  assert.equal(autumnBodyweight("64.6", { name: "Pages", unit: "" }), undefined);
+  assert.equal(autumnBodyweight("", { name: "Bodyweight", unit: "kg" }), undefined);
+  assert.equal(autumnBodyweight("heavy", { name: "Bodyweight", unit: "kg" }), undefined);
+});
+
+test("previews and patches the session's bodyweight reading", async () => {
+  const withReading = { ...current, note: buildAutumnSessionPayload(linked, 67).note, project: { id: 195, name: "Gym" }, reading: { id: 52, value: 62.15, name: "Bodyweight", unit: "kg" } };
+  const requests = [];
+  const fetcher = async (url, options) => {
+    requests.push({ url, options });
+    return Response.json(withReading);
+  };
+  const preview = await readAutumnWorkoutUpdate(settings, linked, fetcher);
+  assert.equal(requests.length, 1, "the reading carries the metric, so the project is not fetched");
+  assert.deepEqual(preview.fields, ["bodyweight"]);
+  assert.equal(preview.before.bodyweight, "62.15");
+  assert.equal(preview.after.bodyweight, "64.6");
+  await applyAutumnWorkoutUpdate(settings, linked, preview, ["bodyweight"], preview.after.note, fetcher);
+  assert.deepEqual(JSON.parse(requests[1].options.body), { reading: 64.6 });
+
+  const cleared = { ...linked, bodyweight: "" };
+  const removal = await readAutumnWorkoutUpdate(settings, cleared, fetcher);
+  await applyAutumnWorkoutUpdate(settings, cleared, removal, ["bodyweight"], removal.after.note, fetcher);
+  assert.deepEqual(JSON.parse(requests.at(-1).options.body), { reading: null });
+});
+
+test("offers a first bodyweight reading only when the session's project tracks bodyweight", async () => {
+  const remote = { ...current, note: buildAutumnSessionPayload(linked, 67).note, project: { id: 195, name: "Gym" }, reading: null };
+  for (const [metric, fields] of [[bodyweightMetric, ["bodyweight"]], [null, []]]) {
+    const urls = [];
+    const preview = await readAutumnWorkoutUpdate(settings, linked, async (url) => {
+      urls.push(url);
+      return Response.json(url.includes("/projects/") ? { id: 195, metric } : remote);
+    });
+    assert.deepEqual(urls, ["https://autumn.example/api/v2/sessions/321", "https://autumn.example/api/v2/projects/195"]);
+    assert.deepEqual(preview.fields, fields);
+  }
 });

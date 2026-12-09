@@ -104,13 +104,15 @@ Save exercises and finish as usual. The session appears in Sessions and updates 
 
 Open **Sessions > Edit session**. To remove a session logged by mistake, open **Session details > Delete session**; its sets leave lift history on every paired browser, and an Autumn record is not deleted. Correct the start/end time, bodyweight, note, loads, or reps; add missed exercises/sets or remove incorrect entries. **Save changes** updates the session and its progression history together. **Cancel editing** discards the draft. Existing session and set IDs are preserved, and the active workout and next-workout sequence stay intact. If the session changes on another device while the editor is open, reopen it before saving.
 
-Edits sync to paired Rolling PPL browsers. For a workout linked to Autumn, use **Update in Autumn** on its session card. Compare the current start time, finish time, and note with the Rolling PPL values. Choose the changed fields to send and, if needed, edit the proposed note to carry over text written in Autumn. **Apply selected changes** updates the linked session. If the Autumn session changes during review, refresh the preview and choose the fields again.
+Edits sync to paired Rolling PPL browsers. For a workout linked to Autumn, use **Update in Autumn** on its session card. Compare the current start time, finish time, note, and bodyweight reading with the Rolling PPL values. Choose the changed fields to send and, if needed, edit the proposed note to carry over text written in Autumn. **Apply selected changes** updates the linked session. If the Autumn session changes during review, refresh the preview and choose the fields again.
 
 ## Autumn sync
 
 Open **More → Autumn**, connect with an Autumn username/password or API token, and choose the current gym project. Select any subprojects you want to apply to new workouts. The password is used only for sign-in and is never stored. The returned token stays in that browser and is excluded from Rolling PPL backups.
 
 Once connected, each saved workout is sent automatically. The workout summary shows Sending, Synced, or the failure reason with **Try again**; the Autumn button shows a count of failed sessions. Sessions from the last three days that never reached Autumn (closed tab, offline) are retried when the app opens or comes back online. Autumn deduplicates by session ID, so retries never create duplicates.
+
+If the gym project tracks a bodyweight number in Autumn (a metric in kg or lb, or named like "Bodyweight"), the bodyweight entered when finishing a workout is logged as that session's reading, converted to pounds when the metric uses them. Progress-tab weigh-ins from the last three days, including ones from paired browsers, are sent as project readings dated on their day; edits update them and deleting a weigh-in removes the reading it created. A reading already in Autumn for the same day and weight is linked instead of duplicated. The Autumn panel says whether the chosen project tracks bodyweight.
 
 ## Sync your phone and laptop
 

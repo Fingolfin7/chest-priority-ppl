@@ -3,9 +3,10 @@ import { createRoot } from "react-dom/client";
 import { initializeCloudPhotoBackup } from "./cloudPhotoBackup";
 import { startCloudRecordsBackup } from "./cloudRecordsBackup";
 import {
-  DEFAULT_AUTUMN_URL, autumnDestination, autumnDestinationLabel, defaultAutumnSettings, getAutumnAccount, listAutumnProjects,
-  pushWorkoutToAutumn, signInToAutumn, type AutumnProject, type AutumnSettings,
+  DEFAULT_AUTUMN_URL, autumnDestination, autumnDestinationLabel, autumnMetricLabel, defaultAutumnSettings, getAutumnAccount,
+  isBodyweightMetric, listAutumnProjects, pushWorkoutToAutumn, signInToAutumn, type AutumnProject, type AutumnSettings,
 } from "./autumn";
+import { syncWeighInsToAutumn, type WeighInLinks } from "./autumnWeighIns";
 import { TrendChart } from "./TrendChart";
 import { SessionHistory } from "./SessionHistory";
 import { DataMenu } from "./DataMenu";
@@ -65,6 +66,8 @@ const WORKOUTS_KEY = "rolling-ppl-workouts-v2";
 const ACTIVE_WORKOUT_KEY = "rolling-ppl-active-workout-v2";
 const NEXT_WORKOUT_KEY = "rolling-ppl-next-workout-v1";
 const AUTUMN_KEY = "rolling-ppl-autumn-v1";
+// Weigh-in ID → Autumn reading, kept only in the browser that holds the Autumn token.
+const AUTUMN_WEIGH_INS_KEY = "rolling-ppl-autumn-weigh-ins-v1";
 const APP_VIEW_KEY = "rolling-ppl-app-view-v1";
 const VOLUME_EXERCISES_KEY = "rolling-ppl-volume-exercises-v1";
 const LOAD_EXERCISES_KEY = "rolling-ppl-load-exercises-v1";
@@ -296,6 +299,9 @@ function AutumnConnection({ settings, projects, status, busy, pending, onSetting
               {projects.map(({ id, name, status }) => <option value={id} key={id}>{name}{status === "active" ? " · active" : ""}</option>)}
             </select>
           </label>
+          {project && <p>{isBodyweightMetric(project.metric)
+            ? `Bodyweight from finished workouts and Progress weigh-ins is logged as ${autumnMetricLabel(project.metric)}.`
+            : `${project.name} doesn't track bodyweight, so it stays in Rolling PPL. Give the project a Bodyweight number in Autumn to log it there.`}</p>}
           {subprojects.length > 0 && <fieldset className="autumn-subprojects" disabled={!settings.token || busy}>
             <legend>Subprojects (optional)</legend>
             <div className="autumn-subproject-list">
@@ -409,6 +415,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
   const [autumnStatus, setAutumnStatus] = useState("");
   const [autumnBusy, setAutumnBusy] = useState(false);
   const autumnInFlight = useRef(new Set<string>());
+  const weighInSync = useRef({ running: false, again: false });
   const [openedAt] = useState(Date.now);
   const [dismissedSummary, setDismissedSummary] = useState(() => readStored<string>(SUMMARY_KEY, ""));
   const [theme, setTheme] = useState<Theme>(() => { const saved = readStored<string>(THEME_KEY, ""); if (saved === "light" || saved === "dark") return saved; return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; });
@@ -559,6 +566,34 @@ function App({ manager }: { manager: PeerSyncManager }) {
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
   }, [autumn.token, autumn.projectId]);
+  // Progress-tab weigh-ins (including ones from paired devices) become readings of the
+  // gym project's bodyweight number. A run with nothing new makes no requests.
+  const syncWeighIns = useEffectEvent(async () => {
+    const state = weighInSync.current;
+    if (state.running) { state.again = true; return; }
+    const body = manager.getSnapshot().bodyProgress;
+    if (!body || !autumn.token || !autumn.projectId || !navigator.onLine) return;
+    state.running = true;
+    try {
+      const { sent } = await syncWeighInsToAutumn({
+        settings: autumn, weighIns: body.weighIns, deletions: body.deletions,
+        links: readStored<WeighInLinks>(AUTUMN_WEIGH_INS_KEY, {}),
+        save: (links) => storeLocal(AUTUMN_WEIGH_INS_KEY, links),
+      });
+      if (sent) setAutumnStatus(`Sent ${sent} weigh-in change${sent === 1 ? "" : "s"} to ${autumn.projectName || "Autumn"}.`);
+    } catch (error) {
+      setAutumnStatus(`Weigh-in sync failed: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      state.running = false;
+      if (state.again) { state.again = false; window.setTimeout(() => void syncWeighIns(), 0); }
+    }
+  });
+  useEffect(() => {
+    const timer = window.setTimeout(() => void syncWeighIns(), 1500);
+    const onOnline = () => void syncWeighIns();
+    window.addEventListener("online", onOnline);
+    return () => { window.clearTimeout(timer); window.removeEventListener("online", onOnline); };
+  }, [bodyProgress?.weighIns, bodyProgress?.deletions, autumn.token, autumn.projectId, autumn.baseUrl]);
 
   const importHistory = (text: string) => {
       const parsed = parseBackupText(text);
