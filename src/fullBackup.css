@@ -36,11 +36,9 @@
 .data-workout-panel button:hover:not(:disabled) { border-color:var(--input-line); }
 .data-workout-panel button:disabled { cursor:not-allowed; opacity:.45; }
 .data-workout-panel button small { color:var(--muted); font:500 .65rem/1.3 var(--sans); text-align:right; }
-.data-workout-panel .transfer-destination { display:grid; grid-template-columns:25px minmax(0,1fr) auto; }
 .data-workout-panel .transfer-back { min-height:36px; padding:.2rem .35rem; color:var(--muted); background:transparent; font-size:.72rem; }
 .data-workout-panel .transfer-paste { display:grid; gap:.35rem; margin:.3rem .35rem; color:var(--muted); font-size:.72rem; }
 .data-workout-panel .transfer-paste textarea { width:100%; min-height:130px; resize:vertical; padding:.6rem; color:var(--ink); background:var(--input); border:1px solid var(--input-line); border-radius:6px; font:400 .72rem/1.5 var(--mono); }
-.data-workout-panel .export-separator { height:1px; margin:.15rem .2rem; background:var(--line); }
 .data-workout-panel .import-result { padding:.65rem; background:var(--soft); border-radius:6px; overflow-wrap:anywhere; }
 .data-workout-panel .import-result.success { color:var(--legs-soft-ink); }
 .data-workout-panel .import-result.error { color:var(--pull-soft-ink); }
@@ -48,3 +46,5 @@
   .complete-backup-panel:not(.embedded) { position:fixed; top:115px; right:1rem; left:1rem; width:auto; max-height:calc(100svh - 135px); }
   .data-menu-tabs button { font-size:.64rem; }
 }
+.backup-file input::file-selector-button { min-height:44px; margin-right:.7rem; padding:0 .9rem; cursor:pointer; color:var(--ink); background:var(--soft); border:1px solid var(--input-line); border-radius:7px; font:650 .84rem/1 var(--sans); }
+.backup-file input:disabled::file-selector-button { cursor:not-allowed; opacity:.5; }

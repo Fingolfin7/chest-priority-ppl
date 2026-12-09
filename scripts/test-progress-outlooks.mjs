@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {emptySyncSnapshot} from '../src/peerSyncModel.ts';
 import {emptyBodyProgress} from '../src/bodyProgressModel.ts';
+
+async function openDataDialog(page){const data=page.getByLabel('Back up, export, or restore data',{exact:true});if(!await data.isVisible())await page.getByText('More',{exact:true}).click();await data.click();}
+async function closeDataDialog(page){await page.getByRole('dialog',{name:'Data & backup'}).getByRole('button',{name:'Close',exact:true}).click();}
+
 await mkdir('outputs/body-progress',{recursive:true});
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -43,12 +47,12 @@ try {
  backup.body.weighIns=[0,3,6,9,12,15,18,21].map((n,i)=>({id:`weight-${i}`,date:ago(n),kg:66-i*.15,note:'Synthetic UI test',updatedAt:today.toISOString()}));
  backup.snapshot.bodyProgress=backup.body;
  backup.snapshot.history={'Synthetic bench':[0,7,14,21,28].map((n,i)=>({id:`bench-${i}`,savedAt:`${ago(n)}T12:00:00.000Z`,sets:[{load:String(60-i*2.5),reps:'8'}]}))};
- await page.locator('.export-menu > summary').click();
+ await openDataDialog(page);
  await page.getByRole('button',{name:'Restore',exact:true}).click();
  await page.getByLabel('Choose complete backup',{exact:true}).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
  await page.getByRole('button',{name:'Restore this backup',exact:true}).click();
  await page.getByText(/Backup restored\./).waitFor();
- await page.locator('.export-menu > summary').click();
+ await closeDataDialog(page);
  await page.getByRole('button',{name:'Progress',exact:true}).click();
  await page.getByRole('button',{name:/Short-term outlook/}).click();
  const outlook=page.locator('.progress-outlook');

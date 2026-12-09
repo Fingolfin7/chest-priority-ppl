@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { createPortal } from "react-dom";
 import type { HistoryMap } from "./historyMigration";
 import type { CompletedWorkout } from "./sessionModel";
 import type { PeerSyncManager } from "./peerSyncManager";
@@ -6,15 +7,6 @@ import { FullBackup } from "./FullBackup";
 import { CloudRecordsBackupPanel } from "./CloudRecordsBackupPanel";
 import { createBackupFile, createBackupText, downloadBackup, JSON_AS_TEXT_KEY, prefersTextSharing, shareableBackup, type ExportFormat } from "./transfer";
 
-// Restore hints for where a backup file usually lives. Exports use one Share
-// button: a web page cannot pick the app; the device's share sheet does.
-const destinations = {
-  drive: { label: "Google Drive", mark: "G", importHint: "Choose Google Drive in your file picker. If it is missing, save your backup to this device from the Drive app first." },
-  onedrive: { label: "OneDrive", mark: "O", importHint: "Choose OneDrive in your file picker. If it is missing, save your backup to this device from the OneDrive app first." },
-  whatsapp: { label: "WhatsApp", mark: "W", importHint: "Save the backup attachment from your WhatsApp chat, then choose it here." },
-  chatgpt: { label: "ChatGPT", mark: "C", importHint: "Save a Rolling PPL JSON or CSV backup from your ChatGPT conversation to this device, then choose it here. You can also paste the backup contents." },
-} as const;
-type Destination = keyof typeof destinations;
 type Notice = { kind: "success" | "error" | "info"; message: string } | null;
 type DataPanel = "backup" | "workouts" | "restore";
 
@@ -24,11 +16,12 @@ export function DataMenu({ history, workouts, onImport, manager }: {
   onImport: (text: string) => string;
   manager?: PeerSyncManager;
 }) {
-  const root = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<DataPanel>(manager ? "backup" : "workouts");
-  const [destination, setDestination] = useState<Destination | "paste" | null>(null);
+  const [pasting, setPasting] = useState(false);
   const [format, setFormat] = useState<ExportFormat>("json");
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
@@ -39,35 +32,26 @@ export function DataMenu({ history, workouts, onImport, manager }: {
     try { return typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [new File(["x"], "x.txt", { type: "text/plain" })] }); }
     catch { return false; }
   });
-  const selected = destination && destination !== "paste" ? destinations[destination] : null;
 
+  const close = () => { setOpen(false); trigger.current?.focus(); };
   useEffect(() => {
-    const close = (event: PointerEvent) => {
-      if (root.current && !root.current.contains(event.target as Node)) root.current.open = false;
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && root.current?.open) {
-        root.current.open = false;
-        root.current.querySelector("summary")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", close);
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
-  }, []);
+    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", escape); };
+  }, [open]);
 
   useEffect(() => {
-    if (root.current?.open && panel !== "backup") heading.current?.focus();
-  }, [panel, destination]);
+    if (open && panel !== "backup") heading.current?.focus();
+  }, [open, panel]);
 
-  const choose = (value: Destination | "paste" | null) => {
-    setDestination(value);
-    setNotice(null);
-    setCopyFallback("");
-  };
   const selectPanel = (value: DataPanel) => {
     setPanel(value);
-    choose(null);
+    setPasting(false);
+    setNotice(null);
+    setCopyFallback("");
   };
   const download = () => {
     try {
@@ -126,8 +110,10 @@ export function DataMenu({ history, workouts, onImport, manager }: {
     finally { element.value = ""; setBusy(false); }
   };
 
-  return <details className="export-menu" ref={root}>
-    <summary aria-label="Back up, export, or restore data">Data</summary>
+  return <>
+    <button ref={trigger} className="utility-button" type="button" aria-label="Back up, export, or restore data" aria-haspopup="dialog" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setOpen(true); }}>Data</button>
+    {open && createPortal(<div className="modal-backdrop"><button className="modal-scrim" type="button" tabIndex={-1} aria-label="Close data and backups" onClick={close} /><div className="autumn-dialog data-dialog" role="dialog" aria-modal="true" aria-labelledby="data-dialog-title"><button className="modal-close" type="button" onClick={close}>Close <span aria-hidden="true">×</span></button>
+    <div className="data-dialog-heading"><span className="eyebrow">Your records</span><h2 id="data-dialog-title">Data &amp; backup</h2><p>Keep a copy of everything, export workouts, or restore from a file.</p></div>
     <div className="export-panel" aria-label="Data and backups">
       <div className="data-menu-tabs" role="group" aria-label="Data actions">
         {manager && <button id="data-tab-backup" type="button" aria-pressed={panel === "backup"} aria-controls="data-complete-backup" onClick={() => selectPanel("backup")}>Backup</button>}
@@ -152,27 +138,22 @@ export function DataMenu({ history, workouts, onImport, manager }: {
       </section>}
 
       {panel === "restore" && <section id="data-panel-restore" aria-labelledby="data-tab-restore" className="data-workout-panel">
-        <h2 ref={heading} tabIndex={-1}>Restore workout history</h2>
-        <p>Import a Rolling PPL JSON or CSV backup. Matching records are updated; other history is kept.</p>
-        {destination === "paste" ? <>
+        <h2 ref={heading} tabIndex={-1}>Workout history only</h2>
+        <p>Import a workout export (JSON or CSV). Matching records are updated; other history is kept.</p>
+        {pasting ? <>
           <label className="transfer-paste">Backup contents<textarea value={pasted} onChange={(event) => setPasted(event.target.value)} placeholder="Paste JSON or CSV here" spellCheck={false} /></label>
           <button type="button" disabled={!pasted.trim() || busy} onClick={() => restore(pasted)}>Import backup</button>
-          <button className="transfer-back" type="button" disabled={busy} onClick={() => choose(null)}>‹ Choose another source</button>
-        </> : selected ? <>
-          <p>{selected.importHint}</p>
-          <button type="button" disabled={busy} onClick={() => input.current?.click()}>Choose backup file</button>
-          <button type="button" disabled={busy} onClick={() => choose("paste")}>Paste backup contents</button>
-          <button className="transfer-back" type="button" disabled={busy} onClick={() => choose(null)}>‹ Choose another source</button>
+          <button className="transfer-back" type="button" disabled={busy} onClick={() => { setPasting(false); setNotice(null); }}>‹ Back</button>
         </> : <>
-          <button type="button" disabled={busy} onClick={() => input.current?.click()}>This device <small>Choose file</small></button>
-          {Object.entries(destinations).map(([key, item]) => <button className="transfer-destination" type="button" key={key} disabled={busy} onClick={() => choose(key as Destination)}><span className={`destination-mark ${key}`} aria-hidden="true">{item.mark}</span><span>{item.label}</span><small>Backup file</small></button>)}
-          <div className="export-separator" />
-          <button type="button" disabled={busy} onClick={() => choose("paste")}>Clipboard <small>Paste backup</small></button>
+          <button type="button" disabled={busy} onClick={() => input.current?.click()}>Choose file <small>JSON or CSV</small></button>
+          <button type="button" disabled={busy} onClick={() => { setPasting(true); setNotice(null); }}>Paste contents <small>From a chat or note</small></button>
+          <p className="transfer-hint">Saved in Drive, OneDrive or a chat? Pick it from the file picker, or save it to this device first.</p>
         </>}
         <input ref={input} className="file-input" type="file" tabIndex={-1} aria-label="Choose workout backup" accept=".json,.csv,.txt,application/json,text/csv,text/plain" onChange={readFile} />
         {busy && <p role="status">Reading backup…</p>}
         {notice && <p className={`import-result ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>{notice.message}</p>}
       </section>}
     </div>
-  </details>;
+    </div></div>, document.body)}
+  </>;
 }

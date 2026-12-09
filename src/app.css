@@ -190,40 +190,6 @@ a {
   font-size: .55rem;
 }
 
-.export-menu {
-  position: relative;
-}
-
-.export-menu>summary {
-  min-height: 36px;
-  padding: 0 .7rem;
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  cursor: pointer;
-  color: var(--ink);
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  font: 700 .66rem/1 var(--mono);
-  list-style: none;
-  text-transform: uppercase;
-}
-
-.export-menu>summary::-webkit-details-marker {
-  display: none;
-}
-
-.export-menu>summary::after {
-  content: "▾";
-  color: var(--muted);
-  font-size: .72rem;
-  transition: transform .15s;
-}
-
-.export-menu[open]>summary::after {
-  transform: rotate(180deg);
-}
 
 .export-panel {
   width: 200px;
@@ -281,12 +247,6 @@ a {
 .export-panel p {
   margin: .2rem .4rem .35rem;
   color: var(--muted);
-}
-
-.export-separator {
-  height: 1px;
-  margin: .15rem .2rem;
-  background: var(--line);
 }
 
 .file-input {
@@ -358,34 +318,6 @@ a {
   border: 1px solid var(--input-line);
   border-radius: 6px;
   font: 600 .76rem/1.3 var(--sans);
-}
-
-.export-panel .transfer-destination {
-  display: grid;
-  grid-template-columns: 25px 1fr auto;
-}
-
-.destination-mark {
-  width: 25px;
-  height: 25px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  color: var(--push-soft-ink);
-  background: var(--push-soft);
-  font: 750 .72rem/1 var(--sans);
-}
-
-.destination-mark.drive,
-.destination-mark.whatsapp {
-  color: var(--legs-soft-ink);
-  background: var(--legs-soft);
-}
-
-.destination-mark.chatgpt {
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
 }
 
 .transfer-paste {
@@ -1903,8 +1835,7 @@ footer p {
     gap: .25rem;
   }
   .header-actions .utility-button,
-  .header-actions .install-button,
-  .export-menu>summary {
+  .header-actions .install-button {
     padding-inline: .4rem;
   }
 }
@@ -3202,35 +3133,9 @@ footer {
 }
 .utility-menu-panel .peer-sync-button,
 .utility-menu-panel > .utility-button,
-.utility-menu-panel > .install-button,
-.utility-menu-panel > .export-menu {
+.utility-menu-panel > .install-button {
   width: 100%;
   min-height: 42px;
-}
-
-.utility-menu-panel > .export-menu {
-  position: relative;
-}
-
-.utility-menu-panel > .export-menu[open] {
-  grid-column: 1 / -1;
-}
-
-.utility-menu-panel .export-menu > summary {
-  min-height: 42px;
-  justify-content: center;
-  text-transform: none;
-  font: 650 .8rem/1.25 var(--sans);
-}
-
-.utility-menu-panel .export-panel {
-  position: static;
-  width: auto;
-  max-width: none;
-  max-height: none;
-  margin: 8px 0 0;
-  overflow: visible;
-  box-shadow: none;
 }
 
 .utility-button,
@@ -3256,7 +3161,6 @@ footer {
 .frequency-card > div span,
 .lift-grid summary small,
 .export-panel > span,
-.export-menu > summary,
 .workout-header > span,
 .set-entry label,
 .next-step span,
@@ -5287,3 +5191,65 @@ footer {
 html {
   scrollbar-gutter: stable;
 }
+
+/* Primary buttons: the app accent everywhere, the workout's own colour on Train. */
+.primary-action {
+  color: var(--action-ink);
+  background: var(--push);
+  border-color: var(--push);
+}
+
+.train-view .primary-action {
+  background: var(--workout-accent, var(--push));
+  border-color: var(--workout-accent, var(--push));
+}
+
+/* Data & backup opens as a dialog instead of a dropdown buried in More. */
+.data-dialog { width: min(560px,100%); }
+.data-dialog-heading { padding: 1.35rem 1.35rem .4rem; padding-right: 7rem; }
+.data-dialog-heading h2 { margin: .3rem 0 .35rem; font: 750 1.35rem/1.2 var(--sans); }
+.data-dialog-heading p { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.data-dialog .export-panel {
+  position: static;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: .6rem 1.1rem 1.35rem;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.data-dialog .data-menu-tabs button { font-size: .8rem; }
+.data-dialog .export-panel p,
+.data-dialog .data-workout-panel > p { font-size: .84rem; }
+.data-dialog .export-panel button,
+.data-dialog .data-workout-panel button { font-size: .88rem; }
+.data-dialog .export-panel button small,
+.data-dialog .data-workout-panel button small { font-size: .74rem; }
+.data-dialog .data-workout-panel h2 { font: 750 1rem/1.3 var(--sans); }
+@media (max-width: 520px) {
+  .data-dialog-heading { padding: 1.1rem 1rem .3rem; padding-right: 6.5rem; }
+  .data-dialog .export-panel { padding: .5rem .75rem 1.1rem; }
+}
+.data-dialog .transfer-hint { margin: .35rem .35rem 0; font-size: .8rem; }
+.data-dialog .backup-file input[type=file] { font-size: .84rem; }
+.data-workout-panel h2:focus { outline: none; }
+.data-dialog #data-complete-backup:not([hidden]) + #data-panel-restore { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+
+/* Name the Load and Reps columns once; later sets keep only their targets. */
+.set-field-name { font-weight: inherit; }
+.set-entry + .set-entry .set-field-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* While finishing, the summary is the whole job: park the exercise list and rules. */
+.train-view.finishing > .train-workout-tabs,
+.train-view.finishing > .workout,
+.train-view.finishing > .notes { display: none; }

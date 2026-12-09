@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { parseJsonBackup } from '../src/backup.ts';
+
+async function openDataDialog(page){const data=page.getByLabel('Back up, export, or restore data',{exact:true});if(!await data.isVisible())await page.getByText('More',{exact:true}).click();await data.click();}
+async function closeDataDialog(page){await page.getByRole('dialog',{name:'Data & backup'}).getByRole('button',{name:'Close',exact:true}).click();}
+
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.PROGRESS_TEST_URL || 'http://127.0.0.1:4187/';
 const output = 'outputs/body-progress';
@@ -86,7 +90,7 @@ try {
  await page.getByLabel('Check-in date',{exact:true}).fill('2026-09-02');
  await page.getByLabel('Add from photos',{exact:true}).setInputFiles({name:'synthetic-front-2.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  await page.getByText(/Front photo added for/).waitFor();
- await page.locator('.export-menu > summary').click();
+ await openDataDialog(page);
  const downloadEvent=page.waitForEvent('download');
  await page.getByRole('button',{name:'Download complete backup',exact:true}).click();
  const download=await downloadEvent;
@@ -117,7 +121,7 @@ try {
  const restored=await restoredContext.newPage();
  restored.on('pageerror',error=>errors.push(error.message));
  await restored.goto(url);
- await restored.locator('.export-menu > summary').click();
+ await openDataDialog(restored);
  await restored.getByRole('button',{name:'Restore',exact:true}).click();
  await restored.getByLabel('Choose complete backup',{exact:true}).setInputFiles(backupPath);
  await restored.getByText('Ready to restore',{exact:true}).waitFor();

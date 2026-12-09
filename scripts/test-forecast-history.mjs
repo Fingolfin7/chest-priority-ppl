@@ -6,6 +6,10 @@ import { createForecastSnapshot } from '../src/forecastHistory.ts';
 import { emptySyncSnapshot } from '../src/peerSyncModel.ts';
 import { projectLift, projectMeasurement, projectWeight } from '../src/projectionModel.ts';
 
+async function openDataDialog(page){const data=page.getByLabel('Back up, export, or restore data',{exact:true});if(!await data.isVisible())await page.getByText('More',{exact:true}).click();await data.click();}
+async function closeDataDialog(page){await page.getByRole('dialog',{name:'Data & backup'}).getByRole('button',{name:'Close',exact:true}).click();}
+
+
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const output = join(process.cwd(), 'outputs', 'forecast-history');
@@ -44,13 +48,13 @@ function backup(kind, data = readyIssue, includeCurrent = true, editIssue = fals
 }
 
 async function restoreBackup(page, payload) {
-  await page.locator('.export-menu > summary').click();
+  await openDataDialog(page);
   await page.getByRole('button', { name: 'Restore', exact: true }).click();
   await page.getByLabel('Choose complete backup', { exact: true }).setInputFiles({ name: 'synthetic-forecasts.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(payload)) });
   await page.getByText('Backup checked. Review its contents before restoring.').waitFor();
   await page.getByRole('button', { name: 'Restore this backup', exact: true }).click();
   await page.getByText(/Backup restored\./).waitFor();
-  await page.locator('.export-menu > summary').click();
+  await closeDataDialog(page);
   await page.getByRole('button', { name: 'Progress', exact: true }).click();
 }
 
@@ -89,7 +93,7 @@ try {
   const originalEstimate = first.estimates.find(item => item.weeks === 3).value;
   const alteredBackup = backup('ready', { ...nextIssue, forecasts: [...readyIssue.forecasts.map(item => ({ ...item })), ...nextIssue.forecasts] }, true, true);
   await restoreBackup(ready.page, alteredBackup);
-  await ready.page.locator('.export-menu > summary').click();
+  await openDataDialog(ready.page);
   await ready.page.getByRole('button', { name: 'Backup', exact: true }).click();
   const [download] = await Promise.all([
     ready.page.waitForEvent('download'),
