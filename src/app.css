@@ -5266,3 +5266,13 @@ html {
 .trend-inspector .trend-readout { order: 0; flex-basis: auto; }
 .trend-inspector > button { flex: 0 0 44px; width: 44px; min-height: 44px; font-size: 1.4rem; }
 .trend-footer { justify-content: flex-end; font-size: .8rem; }
+
+/* The live workout is already named by the rail and tab; skip the repeat heading. */
+.workout.is-active > .workout-header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
