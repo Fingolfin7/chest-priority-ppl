@@ -7,11 +7,13 @@ export type BodyMeasurement = { id: string; date: string; note: string; updatedA
 // sustainedDays is retained for older backups. Milestones use the mean of actual
 // readings in seven calendar days, with at least three recorded days by default.
 export type WeightGoal = { targets: number[]; sustainedDays: number; minimumReadings?: number; updatedAt: string };
-export type BodyDeletion = { id: string; kind: "weight" | "measurement"; deletedAt: string };
-export type BodyProgressData = { schemaVersion: 1; weighIns: WeighIn[]; measurements: BodyMeasurement[]; goal: WeightGoal; deletions: BodyDeletion[] };
+export type BodyDeletion = { id: string; kind: "weight" | "measurement" | "night"; deletedAt: string };
+// Bedtime weigh-ins live apart from weighIns so the trend, milestones and Autumn
+// sync never see them. Older backups have no nightWeighIns; it parses as empty.
+export type BodyProgressData = { schemaVersion: 1; weighIns: WeighIn[]; nightWeighIns: WeighIn[]; measurements: BodyMeasurement[]; goal: WeightGoal; deletions: BodyDeletion[] };
 export type WeightReading = { date: string; value: number; source: "weigh-in" | "workout"; id: string };
 export const BODY_PROGRESS_EVENT = "rolling-ppl-body-progress-changed";
-export const emptyBodyProgress = (): BodyProgressData => ({ schemaVersion: 1, weighIns: [], measurements: [], goal: { targets: [], sustainedDays: 3, updatedAt: "1970-01-01T00:00:00.000Z" }, deletions: [] });
+export const emptyBodyProgress = (): BodyProgressData => ({ schemaVersion: 1, weighIns: [], nightWeighIns: [], measurements: [], goal: { targets: [], sustainedDays: 3, updatedAt: "1970-01-01T00:00:00.000Z" }, deletions: [] });
 
 export function localDay(value = new Date()): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
@@ -59,7 +61,9 @@ function unique<T extends { id: string }>(values: T[]): T[] {
 export function parseBodyProgress(value: unknown): BodyProgressData {
   const data = object(value);
   if (data.schemaVersion !== 1) throw new Error("Unsupported body progress backup version.");
-  const weighIns = unique(list(data.weighIns).map((value) => ({ ...baseRecord(value), kg: readingNumber(object(value).kg, "Weight (kg)", 500) })));
+  const weight = (value: unknown): WeighIn => ({ ...baseRecord(value), kg: readingNumber(object(value).kg, "Weight (kg)", 500) });
+  const weighIns = unique(list(data.weighIns).map(weight));
+  const nightWeighIns = unique(list(data.nightWeighIns ?? []).map(weight));
   const measurements = unique(list(data.measurements).map((value) => {
     const record: BodyMeasurement = baseRecord(value);
     for (const key of MEASUREMENT_KEYS) if (object(value)[key] !== undefined) record[key] = readingNumber(object(value)[key], `${key} (cm)`, 300);
@@ -73,10 +77,10 @@ export function parseBodyProgress(value: unknown): BodyProgressData {
   if (goal.minimumReadings !== undefined && (typeof goal.minimumReadings !== "number" || !Number.isInteger(goal.minimumReadings) || goal.minimumReadings < 3 || goal.minimumReadings > 7)) throw new Error("Minimum readings must be a whole number from 3 to 7.");
   const deletions = list(data.deletions ?? []).map((value): BodyDeletion => {
     const item = object(value);
-    if (item.kind !== "weight" && item.kind !== "measurement") throw new Error("Invalid body progress deletion.");
+    if (item.kind !== "weight" && item.kind !== "measurement" && item.kind !== "night") throw new Error("Invalid body progress deletion.");
     return { id: identifier(item.id), kind: item.kind, deletedAt: timestamp(item.deletedAt) };
   });
-  return { schemaVersion: 1, weighIns, measurements, goal: { targets: [...targets].sort((a, b) => a - b), sustainedDays: goal.sustainedDays, ...(goal.minimumReadings === undefined ? {} : { minimumReadings: goal.minimumReadings as number }), updatedAt: timestamp(goal.updatedAt) }, deletions };
+  return { schemaVersion: 1, weighIns, nightWeighIns, measurements, goal: { targets: [...targets].sort((a, b) => a - b), sustainedDays: goal.sustainedDays, ...(goal.minimumReadings === undefined ? {} : { minimumReadings: goal.minimumReadings as number }), updatedAt: timestamp(goal.updatedAt) }, deletions };
 }
 export function parseBodyNumber(value: string): number {
   return value.trim() ? Number(value.trim().replace(",", ".")) : NaN;
@@ -157,7 +161,7 @@ export function mergeBodyProgress(left: BodyProgressData, right: BodyProgressDat
     for (const entry of [...a, ...b]) map.set(entry.id, map.has(entry.id) ? newest(map.get(entry.id)!, entry) : entry);
     return [...map.values()].filter((entry) => (deletions.get(`${kind}:${entry.id}`)?.deletedAt ?? "") < entry.updatedAt).sort((a, b) => a.id.localeCompare(b.id));
   }
-  return { schemaVersion: 1, weighIns: records(left.weighIns, right.weighIns, "weight"), measurements: records(left.measurements, right.measurements, "measurement"), goal: newest(left.goal, right.goal), deletions: [...deletions.values()].sort((a, b) => `${a.kind}:${a.id}`.localeCompare(`${b.kind}:${b.id}`)) };
+  return { schemaVersion: 1, weighIns: records(left.weighIns, right.weighIns, "weight"), nightWeighIns: records(left.nightWeighIns ?? [], right.nightWeighIns ?? [], "night"), measurements: records(left.measurements, right.measurements, "measurement"), goal: newest(left.goal, right.goal), deletions: [...deletions.values()].sort((a, b) => `${a.kind}:${a.id}`.localeCompare(`${b.kind}:${b.id}`)) };
 }
 
 function openDatabase(): Promise<IDBDatabase> {

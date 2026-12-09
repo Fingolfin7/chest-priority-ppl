@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { combineWeightReadings, localDay, type BodyProgressData } from "./bodyProgressModel";
+import { checkEntryDate, combineWeightReadings, exportBodyProgress, localDay, parseBodyNumber, parseBodyProgress, saveBodyProgress, type BodyProgressData, type WeighIn } from "./bodyProgressModel";
+import { GAP_UNLOCK_DAYS, OUTLOOK_HORIZON_DAYS, OUTLOOK_UNLOCK_SAMPLES, dayGap, bedtimeNudge, nightByDay, nightGaps, nightInsights } from "./nightWeightModel";
 import type { CompletedWorkout } from "./sessionModel";
 import {
   MAX_SUPPLEMENTS, NUTRITION_COUNTERS, SUGGESTED_SUPPLEMENTS, changeCount, intakeByTrend, isLogged, nutritionDay, nutritionSummary,
@@ -62,6 +63,65 @@ function FoodAndWeight({ nutrition, readings, today }: { nutrition: NutritionDat
       </div>)}
     </div>}
     <p className="nutrition-footnote">Averages use logged days only. Weight change compares each week&apos;s average with the week before; within ±0.2 kg counts as steady.</p>
+  </section>;
+}
+
+const weightText = (value: number) => `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`;
+const twoDp = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function NightWeight({ body, readings, date, today }: { body: BodyProgressData | undefined; readings: Array<{ date: string; value: number }>; date: string; today: string }) {
+  const nights = useMemo(() => body?.nightWeighIns ?? [], [body?.nightWeighIns]);
+  const saved = nightByDay(nights).get(date);
+  const [value, setValue] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const gaps = useMemo(() => nightGaps(readings, nights), [readings, nights]);
+  const insights = useMemo(() => nightInsights(readings, nights, today), [readings, nights, today]);
+  const day = dayGap(gaps, date);
+  const recent = Array.from({ length: 7 }, (_, index) => shiftDay(date, index - 6));
+  const nudge = date === today && bedtimeNudge(nights, today);
+  async function change(edit: (data: BodyProgressData) => BodyProgressData) {
+    setBusy(true); setError("");
+    try { await saveBodyProgress(parseBodyProgress(edit(await exportBodyProgress()))); return true; }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Bedtime weight could not be saved."); return false; }
+    finally { setBusy(false); }
+  }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    try { checkEntryDate(date); } catch (reason) { setError(reason instanceof Error ? reason.message : "Choose a valid day."); return; }
+    const record: WeighIn = { id: saved?.id ?? crypto.randomUUID(), date, kg: parseBodyNumber(value), note: saved?.note ?? "", updatedAt: new Date().toISOString() };
+    if (await change((data) => ({ ...data, nightWeighIns: [...data.nightWeighIns.filter((item) => item.id !== record.id), record] }))) { setEditing(false); setValue(""); }
+  }
+  async function remove(item: WeighIn) {
+    await change((data) => ({ ...data, nightWeighIns: data.nightWeighIns.filter((entry) => entry.id !== item.id), deletions: [...data.deletions.filter((entry) => entry.id !== item.id || entry.kind !== "night"), { id: item.id, kind: "night", deletedAt: new Date().toISOString() }] }));
+  }
+  const { fit } = insights;
+  return <section className="nutrition-panel night-weight" aria-labelledby="night-weight-title" data-nudge={nudge || undefined}>
+    <div className="nutrition-panel-heading"><h3 id="night-weight-title">Bedtime weight</h3><span>{date === today ? "Tonight" : dayTitle(date, today)}</span></div>
+    {nudge && <p className="night-nudge" role="status">Before bed, step on the scale. It shows roughly how much you took in today.</p>}
+    {saved && !editing
+      ? <div className="night-saved"><strong>{weightText(saved.kg)}</strong><button type="button" className="text-action" disabled={busy} onClick={() => { setValue(String(saved.kg)); setEditing(true); }}>Edit</button><button type="button" className="text-action" disabled={busy} onClick={() => void remove(saved)}>Remove</button></div>
+      : <form className="night-form" onSubmit={(event) => void submit(event)}><label>Weight (kg)<input type="text" inputMode="decimal" value={value} placeholder="e.g. 68.4" required onChange={(event) => setValue(event.target.value)} /></label><button className="secondary-action" type="submit" disabled={busy || !value.trim()}>{busy ? "Saving..." : "Save"}</button>{editing && <button type="button" className="text-action" disabled={busy} onClick={() => setEditing(false)}>Cancel</button>}</form>}
+    {error && <p className="nutrition-error" role="alert">{error}</p>}
+    {insights.nights === 0 && <p className="nutrition-hint">Weigh in right before bed, after the bathroom, in similar clothes. Insights unlock once there are a few nights to compare.</p>}
+    {insights.nights > 0 && !insights.gapsUnlocked && <p className="nutrition-hint">Daily gap unlocks after {GAP_UNLOCK_DAYS} nights that also have a morning weight: {insights.paired} of {GAP_UNLOCK_DAYS} so far.</p>}
+    {insights.gapsUnlocked && <div className="night-gap">
+      {day.gap
+        ? <p><strong>{kg(day.gap.gap)}</strong> since the morning{day.usual !== null && <> · usual {kg(day.usual)}</>}{day.difference !== null && <><br /><span data-level={day.difference >= 0.3 ? "above" : day.difference <= -0.3 ? "below" : "usual"}>{Math.abs(day.difference) < 0.3 ? "About your usual day" : `${one(Math.abs(day.difference))} kg ${day.difference > 0 ? "above" : "below"} usual`}</span></>}{day.streak >= 2 && <> · {day.streak} days in a row above usual</>}</p>
+        : <p className="nutrition-hint">No gap for this day yet. It needs a morning weight and a bedtime weight.</p>}
+      {day.gap?.overnight != null && <p className="nutrition-hint">Down {one(day.gap.overnight)} kg by the next morning.</p>}
+      <div className="night-strip" aria-label="Daily gaps, last 7 days">{recent.map((item) => { const entry = gaps.find((gap) => gap.date === item); return <span key={item} aria-current={item === date ? "date" : undefined}><small>{weekday(item, "narrow")}</small>{entry ? kg(entry.gap).replace(" kg", "") : "–"}</span>; })}</div>
+    </div>}
+    {insights.gapsUnlocked && <div className="night-outlook">
+      <h4>Two-week outlook</h4>
+      {!fit && <p className="nutrition-hint">Unlocks after {OUTLOOK_UNLOCK_SAMPLES} comparable days: {insights.outlookSamples} so far. A day counts once its week has 4 gaps and there are morning weights for the {OUTLOOK_HORIZON_DAYS} days after it.</p>}
+      {fit && !fit.linked && <p className="nutrition-hint">No clear link yet between your bedtime gap and your weight trend (r {twoDp(fit.r)} over {fit.samples} days). It keeps checking as data comes in.</p>}
+      {fit?.linked && (insights.predicted !== null && insights.currentMeanGap !== null
+        ? <p>This week&apos;s average gap of <strong>{kg(insights.currentMeanGap)}</strong> points to about <strong>{kg(insights.predicted)}</strong> (±{one(fit.residual)}) over the next two weeks.</p>
+        : <p className="nutrition-hint">Log at least 4 bedtime weights this week to get an outlook.</p>)}
+      {fit?.linked && <p className="nutrition-footnote">Your gaps track your trend (r {twoDp(fit.r)} over {fit.samples} overlapping days): each extra 0.5 kg in your average gap has come with about {kg(fit.slope * 0.5)} over two weeks.</p>}
+    </div>}
   </section>;
 }
 
@@ -131,6 +191,7 @@ export function Nutrition({ nutrition, sessions, body, onChange }: { nutrition: 
       <p className="nutrition-week-legend" aria-hidden="true">Meals, with snacks · shakes below</p>
       {summary.loggedDays > 0 && <p className="nutrition-averages">On logged days: <b>{one(summary.meals)}</b> meals, <b>{one(summary.snacks)}</b> snacks, <b>{one(summary.shakes)}</b> shakes{summary.supplementRate !== null && <>, <b>{Math.round(summary.supplementRate * 100)}%</b> of supplements</>}.</p>}
     </section>
+    <NightWeight key={date} body={body} readings={readings} date={date} today={today} />
     <FoodAndWeight nutrition={nutrition} readings={readings} today={today} />
   </section>;
 }

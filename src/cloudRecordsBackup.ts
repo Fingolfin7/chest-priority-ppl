@@ -62,7 +62,7 @@ function errorMessage(error: unknown) {
 export function isEmptyBackup(backup: Pick<CompleteBackup, "snapshot" | "body">) {
   const { snapshot: data, body } = backup;
   return !data.completed.length && !data.activeWorkout && !data.nutrition?.days.length
-    && !body.weighIns.length && !body.measurements.length && !data.bodyProgress?.weighIns.length && !data.bodyProgress?.measurements.length;
+    && !body.weighIns.length && !body.nightWeighIns.length && !body.measurements.length && !data.bodyProgress?.weighIns.length && !data.bodyProgress?.nightWeighIns?.length && !data.bodyProgress?.measurements.length;
 }
 async function sha256(text: string) {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));

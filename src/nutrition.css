@@ -82,3 +82,24 @@
   .food-weight-row.head { font-size:.6rem; }
 }
 .nutrition-week-legend { margin:.5rem 0 0; color:var(--muted); font-size:.7rem; }
+
+.night-weight { display:grid; gap:.7rem; }
+.night-weight .nutrition-panel-heading { margin-bottom:0; }
+.night-weight[data-nudge] { border-color:var(--push); }
+.night-nudge { margin:0; padding:.6rem .8rem; color:var(--ink); background:var(--soft-2); border-left:4px solid var(--push); border-radius:8px; font-size:.85rem; }
+.night-saved { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+.night-saved strong { font-size:1.6rem; letter-spacing:-.03em; font-variant-numeric:tabular-nums; margin-right:auto; }
+.night-form { display:flex; align-items:flex-end; gap:.6rem; flex-wrap:wrap; }
+.night-form label { display:grid; gap:.25rem; flex:1 1 10rem; font-size:.8rem; color:var(--muted); }
+.night-form input { min-height:44px; font-size:1rem; }
+.night-gap, .night-outlook { display:grid; gap:.5rem; padding-top:.7rem; border-top:1px solid var(--quiet-line); }
+.night-gap p, .night-outlook p { margin:0; font-size:.9rem; }
+.night-gap strong, .night-outlook strong { font-variant-numeric:tabular-nums; }
+.night-gap [data-level=above] { color:var(--push); font-weight:700; }
+.night-gap [data-level=below] { color:var(--pull); font-weight:700; }
+.night-gap [data-level=usual] { color:var(--muted); }
+.night-outlook h4 { margin:0; font-size:.9rem; }
+.night-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.3rem; font-size:.75rem; font-variant-numeric:tabular-nums; }
+.night-strip span { display:grid; justify-items:center; gap:.1rem; padding:.35rem 0; background:var(--soft-2); border-radius:6px; }
+.night-strip span[aria-current] { outline:2px solid var(--push); outline-offset:-2px; }
+.night-strip small { color:var(--muted); }

@@ -153,6 +153,7 @@ function flatten(snapshot: SyncSnapshot, relatedWorkouts = snapshot.completed): 
     // Immutable record versions and explicit deletion versions form a union.
     // An old device can re-send an old reading without reviving a deleted one.
     body.weighIns.forEach((record) => put(["body", "weight", record.id, record.updatedAt], JSON.stringify(record)));
+    body.nightWeighIns.forEach((record) => put(["body", "night", record.id, record.updatedAt], JSON.stringify(record)));
     body.measurements.forEach((record) => put(["body", "measurement", record.id, record.updatedAt], JSON.stringify(record)));
     body.deletions.forEach((record) => put(["body", "deletion", record.kind, record.id, record.deletedAt], JSON.stringify(record)));
     put(["body", "goal", body.goal.updatedAt], JSON.stringify(body.goal));
@@ -170,21 +171,22 @@ function flatten(snapshot: SyncSnapshot, relatedWorkouts = snapshot.completed): 
 }
 
 function bodyRecord(parts: string[], value: Scalar): BodyProgressData {
-  if (!(["weight", "measurement"].includes(parts[1]) && parts.length === 4
+  if (!(["weight", "night", "measurement"].includes(parts[1]) && parts.length === 4
       || parts[1] === "deletion" && parts.length === 5 || parts[1] === "goal" && parts.length === 3)) throw new Error("Invalid body progress sync path.");
   if (typeof value !== "string") throw new Error("Invalid body progress sync record.");
   const raw: unknown = JSON.parse(value);
-  const allowed = parts[1] === "weight" ? ["id", "date", "kg", "note", "updatedAt"]
+  const allowed = parts[1] === "weight" || parts[1] === "night" ? ["id", "date", "kg", "note", "updatedAt"]
     : parts[1] === "measurement" ? ["id", "date", "note", "updatedAt", ...MEASUREMENT_KEYS]
       : parts[1] === "deletion" ? ["id", "kind", "deletedAt"] : ["targets", "sustainedDays", "minimumReadings", "updatedAt"];
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || Object.keys(raw).some((key) => !allowed.includes(key))) throw new Error("Body progress sync records cannot contain unknown fields.");
   let body = emptyBodyProgress();
   if (parts[1] === "weight" && parts.length === 4) body = parseBodyProgress({ ...body, weighIns: [raw] });
+  else if (parts[1] === "night" && parts.length === 4) body = parseBodyProgress({ ...body, nightWeighIns: [raw] });
   else if (parts[1] === "measurement" && parts.length === 4) body = parseBodyProgress({ ...body, measurements: [raw] });
   else if (parts[1] === "deletion" && parts.length === 5) body = parseBodyProgress({ ...body, deletions: [raw] });
   else if (parts[1] === "goal" && parts.length === 3) body = parseBodyProgress({ ...body, goal: raw });
   else throw new Error("Invalid body progress sync path.");
-  const record = body.weighIns[0] ?? body.measurements[0] ?? body.deletions[0] ?? body.goal;
+  const record = body.weighIns[0] ?? body.nightWeighIns[0] ?? body.measurements[0] ?? body.deletions[0] ?? body.goal;
   if (parts.at(-1) !== ("deletedAt" in record ? record.deletedAt : record.updatedAt)
       || ("id" in record && record.id !== parts[parts[1] === "deletion" ? 3 : 2])
       || ("kind" in record && record.kind !== parts[2])) throw new Error("Invalid body progress sync identity.");
@@ -598,6 +600,7 @@ function projected(fields: Flat): SyncSnapshot {
     const record = bodyRecord(parts, value);
     bodyProgress ??= emptyBodyProgress();
     bodyProgress.weighIns.push(...record.weighIns);
+    bodyProgress.nightWeighIns.push(...record.nightWeighIns);
     bodyProgress.measurements.push(...record.measurements);
     bodyProgress.deletions.push(...record.deletions);
     if (parts[1] === "goal") bodyProgress.goal = mergeBodyProgress({ ...emptyBodyProgress(), goal: bodyProgress.goal }, record).goal;
