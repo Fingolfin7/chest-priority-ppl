@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { checkEntryDate, combineWeightReadings, exportBodyProgress, localDay, parseBodyNumber, parseBodyProgress, saveBodyProgress, type BodyProgressData, type WeighIn } from "./bodyProgressModel";
-import { GAP_UNLOCK_DAYS, OUTLOOK_HORIZON_DAYS, OUTLOOK_UNLOCK_SAMPLES, dayGap, bedtimeNudge, nightByDay, nightGaps, nightInsights } from "./nightWeightModel";
+import { ABOVE_USUAL_KG, GAP_UNLOCK_DAYS, OUTLOOK_HORIZON_DAYS, OUTLOOK_UNLOCK_SAMPLES, dayGap, bedtimeNudge, nightByDay, nightGaps, nightInsights } from "./nightWeightModel";
 import type { CompletedWorkout } from "./sessionModel";
 import {
   MAX_SUPPLEMENTS, NUTRITION_COUNTERS, SUGGESTED_SUPPLEMENTS, changeCount, intakeByTrend, isLogged, nutritionDay, nutritionSummary,
@@ -67,6 +67,7 @@ function FoodAndWeight({ nutrition, readings, today }: { nutrition: NutritionDat
 }
 
 const weightText = (value: number) => `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} kg`;
+const level = (difference: number) => difference >= ABOVE_USUAL_KG ? "above" : difference <= -ABOVE_USUAL_KG ? "below" : "usual";
 const twoDp = (value: number) => value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function NightWeight({ body, readings, date, today }: { body: BodyProgressData | undefined; readings: Array<{ date: string; value: number }>; date: string; today: string }) {
@@ -108,10 +109,11 @@ function NightWeight({ body, readings, date, today }: { body: BodyProgressData |
     {insights.nights > 0 && !insights.gapsUnlocked && <p className="nutrition-hint">Daily gap unlocks after {GAP_UNLOCK_DAYS} nights that also have a morning weight: {insights.paired} of {GAP_UNLOCK_DAYS} so far.</p>}
     {insights.gapsUnlocked && <div className="night-gap">
       {day.gap
-        ? <p><strong>{kg(day.gap.gap)}</strong> since the morning{day.usual !== null && <> · usual {kg(day.usual)}</>}{day.difference !== null && <><br /><span data-level={day.difference >= 0.3 ? "above" : day.difference <= -0.3 ? "below" : "usual"}>{Math.abs(day.difference) < 0.3 ? "About your usual day" : `${one(Math.abs(day.difference))} kg ${day.difference > 0 ? "above" : "below"} usual`}</span></>}{day.streak >= 2 && <> · {day.streak} days in a row above usual</>}</p>
-        : <p className="nutrition-hint">No gap for this day yet. It needs a morning weight and a bedtime weight.</p>}
+        ? <p><strong>{kg(day.gap.gap)}</strong> since the morning{day.usual !== null && <> · usual {kg(day.usual)}</>}{day.difference !== null && <><br /><span data-level={level(day.difference)}>{Math.abs(day.difference) < ABOVE_USUAL_KG ? "About your usual day" : `${one(Math.abs(day.difference))} kg ${day.difference > 0 ? "above" : "below"} usual`}</span></>}{day.streak >= 2 && <> · {day.streak} days in a row above usual</>}</p>
+        : <p className="nutrition-hint">{date === today ? "Weigh in before bed to see today's gap." : "No gap for this day. It needs a morning weight and a bedtime weight."}</p>}
       {day.gap?.overnight != null && <p className="nutrition-hint">Down {one(day.gap.overnight)} kg by the next morning.</p>}
-      <div className="night-strip" aria-label="Daily gaps, last 7 days">{recent.map((item) => { const entry = gaps.find((gap) => gap.date === item); return <span key={item} aria-current={item === date ? "date" : undefined}><small>{weekday(item, "narrow")}</small>{entry ? kg(entry.gap).replace(" kg", "") : "–"}</span>; })}</div>
+      <div className="night-strip" aria-label="Daily gap in kg, last 7 days">{recent.map((item) => { const entry = dayGap(gaps, item); return <span key={item} aria-current={item === date ? "date" : undefined} data-level={entry.difference === null ? undefined : level(entry.difference)}><small>{weekday(item, "narrow")}</small>{entry.gap ? kg(entry.gap.gap).replace(" kg", "") : "–"}</span>; })}</div>
+      <p className="night-strip-legend" aria-hidden="true">Daily gap, kg · coloured when above or below your usual</p>
     </div>}
     {insights.gapsUnlocked && <div className="night-outlook">
       <h4>Two-week outlook</h4>
@@ -120,7 +122,7 @@ function NightWeight({ body, readings, date, today }: { body: BodyProgressData |
       {fit?.linked && (insights.predicted !== null && insights.currentMeanGap !== null
         ? <p>This week&apos;s average gap of <strong>{kg(insights.currentMeanGap)}</strong> points to about <strong>{kg(insights.predicted)}</strong> (±{one(fit.residual)}) over the next two weeks.</p>
         : <p className="nutrition-hint">Log at least 4 bedtime weights this week to get an outlook.</p>)}
-      {fit?.linked && <p className="nutrition-footnote">Your gaps track your trend (r {twoDp(fit.r)} over {fit.samples} overlapping days): each extra 0.5 kg in your average gap has come with about {kg(fit.slope * 0.5)} over two weeks.</p>}
+      {fit?.linked && <p className="nutrition-footnote">So far your gap has tracked your trend (r {twoDp(fit.r)}, {fit.samples} days): every extra 0.5 kg of average gap came with about {kg(fit.slope * 0.5)} two weeks later.</p>}
     </div>}
   </section>;
 }
