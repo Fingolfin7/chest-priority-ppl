@@ -17,7 +17,7 @@ export function CloudRecordsBackupPanel({ mode }: { mode: "backup" | "restore" }
   if (mode === "restore") return account.available ? <CloudRecordsRestore signedIn={account.signedIn} device={state.device} /> : null;
   return <section className="cloud-photo-backup cloud-records-backup" aria-labelledby="cloud-records-title">
     <div className="cloud-photo-heading"><div><h3 id="cloud-records-title">Cloud backup</h3><p>Workouts, food log, body records and plans, saved automatically to your private account.</p></div>
-      <span className="cloud-photo-state">{!account.available ? "Unavailable" : state.busy ? "Backing up…" : state.enabled ? "On" : "Off"}</span>
+      <span className="cloud-photo-state" data-on={account.available && state.enabled ? "" : undefined}>{!account.available ? "Unavailable" : state.busy ? "Backing up…" : state.enabled ? "On" : "Off"}</span>
     </div>
     {!account.available ? <p>Not available yet. Download a backup file instead.</p>
       : !account.signedIn ? <><p>Uses the same private account as photo backup. Photos are not included here.</p><button type="button" className="primary-action" onClick={() => void enableCloudRecordsBackup()}>Turn on &amp; sign in</button></>

@@ -18,7 +18,12 @@ const shortDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateStr
 const weekday = (date: string, style: "short" | "narrow" = "short") => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: style });
 const dayTitle = (date: string, today: string) => date === today ? "Today" : date === shiftDay(today, -1) ? "Yesterday" : `${weekday(date)} ${shortDate(date)}`;
 const one = (value: number | null) => value === null ? "–" : value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const kg = (value: number | null) => value === null ? "–" : `${value > 0 ? "+" : value < 0 ? "−" : "±"}${Math.abs(value).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
+// Round before choosing the sign so a change such as -0.04 reads "±0.0", not "−0.0".
+const kg = (value: number | null) => {
+  if (value === null) return "–";
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded > 0 ? "+" : rounded < 0 ? "−" : "±"}${Math.abs(rounded).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
+};
 const counted = (count: number, key: NutritionCounter) => `${count} ${count === 1 ? counters[key].one : counters[key].label.toLowerCase()}`;
 const newId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `supplement-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 

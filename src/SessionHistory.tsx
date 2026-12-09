@@ -68,14 +68,14 @@ export function SessionHistory({ sessions, definitions, autumn, getSession, onSa
       if (!error) { setEditing(null); setMessage("Session updated."); }
       return error;
     }} /> : <>
-      {!sessions.length && <p>Completed workouts will appear here.</p>}
+      {!sessions.length && <p className="sessions-empty">No sessions yet. Start a workout from Train and it will appear here when you finish.</p>}
       {sessions.slice(0, limit).map((session) => <article className="past-session" key={session.id}>
-        <div className="past-session-heading"><div><h3>{workoutLabel(session.workout, session.training)} · {new Date(session.startedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</h3><p>{workoutDurationMinutes(session)} min · {session.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} sets{session.bodyweight ? ` · ${session.bodyweight} kg bodyweight` : ""}{session.training ? ` · ${session.training.programName ? `${session.training.programName} / ` : ""}${session.training.phaseName}` : ""}</p></div><button className="secondary-action" type="button" disabled={session.sync.status === "syncing"} onClick={() => { setEditing(session); setMessage(""); }}>Edit session</button></div>
+        <div className="past-session-heading"><div><h3>{workoutLabel(session.workout, session.training)} · {new Date(session.startedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })}</h3><p>{workoutDurationMinutes(session)} min · {session.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0)} sets{session.bodyweight ? ` · ${session.bodyweight} kg bodyweight` : ""}{session.training ? ` · ${session.training.programName ? `${session.training.programName} / ` : ""}${session.training.phaseName}` : ""}</p></div></div>
         {linkedAutumnSessionId(session) && <AutumnSessionUpdate session={session} settings={autumn} getSession={getSession} />}
-        <details><summary>Session details</summary><ul>{session.exercises.map((exercise) => <li key={exercise.name}><strong>{exercise.name}</strong>: {formatExerciseSets(exercise)}</li>)}</ul>{session.note && <p className="session-note">{session.note}</p>}<button className="text-action danger-action" type="button" disabled={session.sync.status === "syncing"} onClick={() => {
+        <details><summary>Session details</summary><ul>{session.exercises.map((exercise) => <li key={exercise.name}><strong>{exercise.name}</strong>: {formatExerciseSets(exercise)}</li>)}</ul>{session.note && <p className="session-note">{session.note}</p>}<div className="past-session-actions"><button className="secondary-action" type="button" disabled={session.sync.status === "syncing"} onClick={() => { setEditing(session); setMessage(""); }}>Edit session</button><button className="text-action danger-action" type="button" disabled={session.sync.status === "syncing"} onClick={() => {
         if (!window.confirm(`Delete this ${workoutLabel(session.workout, session.training)} session from ${new Date(session.startedAt).toLocaleDateString()}? Its sets are removed from lift history on every paired device.${session.sync.status === "synced" ? " The Autumn record is not deleted." : ""}`)) return;
         setMessage(onDelete(session) || "Session deleted.");
-      }}>Delete session</button></details></article>)}
+      }}>Delete session</button></div></details></article>)}
       {sessions.length > limit && <button type="button" className="secondary-action" onClick={() => setLimit(limit + 10)}>Show more sessions</button>}
     </>}
   </section>;

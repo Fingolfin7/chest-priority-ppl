@@ -21,7 +21,8 @@
 .photo-storage-card span,.photo-storage-protected { color:var(--muted); font-size:.74rem; line-height:1.45; }
 .photo-storage-card .photo-storage-protected { color:var(--legs-soft-ink); }
 .photo-add-card { display:grid; gap:.8rem; margin:0; background:var(--soft-2); }
-.photo-add-card legend { padding:0 .25rem; font-size:1rem; font-weight:750; }
+.photo-add-card legend { float:left; width:100%; padding:0; font-size:1rem; font-weight:750; }
+.photo-add-card legend + * { clear:both; }
 .photo-add-card>p,.photo-add-card>small,.photo-camera-card>p,.photo-section-heading p,.photo-empty { margin:0; color:var(--muted); font-size:.8rem; line-height:1.55; }
 .photo-add-card>small { font-size:.72rem; }
 .photo-add-fields,.photo-compare-selectors { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }

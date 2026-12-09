@@ -12,8 +12,6 @@
 .journey-reading>div>span { color:var(--muted); font-size:.8rem; margin-top:.4rem; }
 .journey-reading>p { max-width:240px; text-align:right; color:var(--muted); font-size:.9rem; margin:0; }
 .journey-reading>p b { color:var(--ink); }
-.progress-checkin-actions { display:flex; gap:.6rem; flex-wrap:wrap; }
-.progress-checkin-actions button { flex:1; min-height:44px; }
 .goal-editor { max-width:540px; }
 .goal-suggestions { padding:0; border:0; margin:.3rem 0; }
 .goal-suggestions legend { font-size:.85rem; font-weight:650; }
@@ -77,8 +75,6 @@
   .journey-reading { margin:1.3rem 0; gap:1rem; }
   .journey-reading strong { font-size:2.7rem; }
   .journey-reading>p { max-width:125px; font-size:.8rem; }
-  .progress-checkin-actions { gap:.4rem; }
-  .progress-checkin-actions button { padding:.65rem .45rem; font-size:.76rem; }
   .journey-trend-heading .body-range { width:auto; min-width:125px; }
   .measurement-snapshot { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:1rem; }
   .body-progress input,.body-progress select { font-size:16px; }

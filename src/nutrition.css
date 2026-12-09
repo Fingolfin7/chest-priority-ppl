@@ -1,4 +1,4 @@
-.nutrition { display:grid; gap:1.1rem; margin-top:1.5rem; min-width:0; }
+.nutrition { display:grid; gap:1.1rem; margin-top:14px; min-width:0; }
 .nutrition .section-heading { margin-bottom:0; }
 .nutrition-day-nav { display:grid; grid-template-columns:48px 1fr 48px; align-items:center; gap:.5rem; padding:.5rem; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
 .nutrition-day-nav>div { display:grid; justify-items:center; gap:.1rem; }
@@ -51,7 +51,7 @@
 .nutrition-week button { display:grid; justify-items:center; gap:.15rem; min-width:0; padding:.5rem .1rem; color:var(--muted); background:var(--soft-2); border:1px solid var(--quiet-line); border-radius:9px; cursor:pointer; }
 .nutrition-week button span { font-size:.7rem; font-weight:700; text-transform:uppercase; }
 .nutrition-week button strong { font-size:1.2rem; line-height:1.1; font-variant-numeric:tabular-nums; }
-.nutrition-week button small { min-height:1em; font-size:.62rem; white-space:nowrap; }
+.nutrition-week button small { min-height:1em; font-size:.7rem; white-space:nowrap; }
 .nutrition-week button[data-logged=true] { color:var(--ink); background:var(--push-soft); border-color:color-mix(in srgb, var(--push) 35%, transparent); }
 .nutrition-week button[aria-current=date] { outline:2px solid var(--push); outline-offset:1px; }
 .nutrition-averages { margin:.9rem 0 0; color:var(--muted); font-size:.85rem; }
@@ -79,7 +79,7 @@
   .nutrition-counter-actions { grid-area:actions; }
   .nutrition-panel { padding:1rem; }
   .food-weight-row { grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,.62fr)) minmax(0,1fr); gap:.3rem; font-size:.74rem; }
-  .food-weight-row.head { font-size:.6rem; }
+  .food-weight-row.head { font-size:.66rem; }
 }
 .nutrition-week-legend { margin:.5rem 0 0; color:var(--muted); font-size:.7rem; }
 
@@ -103,7 +103,7 @@
 .night-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.3rem; font-size:.75rem; font-variant-numeric:tabular-nums; }
 .night-strip span { display:grid; justify-items:center; gap:.1rem; padding:.35rem 0; background:var(--soft-2); border-radius:6px; }
 .night-strip span[aria-current] { outline:2px solid var(--push); outline-offset:-2px; }
-.night-strip small { color:var(--muted); }
+.night-strip small { color:var(--muted); font-size:.7rem; }
 .night-strip span[data-level=above] { color:var(--push); font-weight:700; }
 .night-strip span[data-level=below] { color:var(--pull); font-weight:700; }
 .night-strip-legend { margin:-.2rem 0 0; color:var(--muted); font-size:.72rem; }

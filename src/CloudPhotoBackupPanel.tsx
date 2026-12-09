@@ -19,7 +19,7 @@ export function CloudPhotoBackupPanel({ photos }: { photos: ProgressPhoto[] }) {
   useEffect(() => { void initializeCloudPhotoBackup(); }, []);
   return <section className="cloud-photo-backup" aria-labelledby="cloud-photo-backup-title">
     <div className="cloud-photo-heading"><div><h3 id="cloud-photo-backup-title">Cloud backup</h3><p>Private copies you can recover after clearing browser data or switching devices.</p></div>
-      <span className="cloud-photo-state">{!state.ready ? "Checking availability…" : !state.available ? "Unavailable" : state.syncing ? "Syncing…" : state.enabled && state.signedIn ? "Enabled" : "Off"}</span>
+      <span className="cloud-photo-state" data-on={state.ready && state.available && state.enabled && state.signedIn ? "" : undefined}>{!state.ready ? "Checking availability…" : !state.available ? "Unavailable" : state.syncing ? "Syncing…" : state.enabled && state.signedIn ? "Enabled" : "Off"}</span>
     </div>
     {!state.ready ? null : !state.available ? <p>Not available yet. Photos stay on this device and Complete Backup still includes them.</p> : <>
       {!state.signedIn ? <><p>Sign in once and new photos upload automatically when online. Existing photos need your approval.</p><button type="button" className="primary-action" onClick={() => void enableCloudPhotoBackup()}>Enable backup &amp; sign in</button></> : <>

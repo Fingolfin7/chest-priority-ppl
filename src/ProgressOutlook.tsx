@@ -114,7 +114,6 @@ export function ProgressOutlook({readings,measurements,history}: {readings:Weigh
   },[isOpen,snapshot]);
 
   return <section className="progress-outlook" aria-label="Short-term outlook">
-    <summary><span>Short-term outlook</span><small>Explore and compare 2–4 week forecasts</small></summary>
     <div className="outlook-content">
       <div className="outlook-controls"><div className="outlook-views" role="group" aria-label="Outlook metric">{(['weight','lifts','measurements'] as const).map(value=><button type="button" key={value} aria-pressed={view===value} onClick={()=>setView(value)}>{value==='weight'?'Weight':value==='lifts'?'Lifts':'Measurements'}</button>)}</div>
         <div className="outlook-horizons" role="group" aria-label="Weeks ahead">{([2,3,4] as const).map(value=><button type="button" key={value} aria-pressed={weeks===value} onClick={()=>setWeeks(value)}>{value} weeks</button>)}</div></div>

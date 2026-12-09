@@ -13,7 +13,7 @@
   --bg: #f6f7f2;
   --surface: #ffffff;
   --ink: #26342b;
-  --muted: #65725f;
+  --muted: #5b6855;
   --line: #ccd4c5;
   --soft: #e9eee4;
   --soft-2: #f0f3ed;
@@ -30,7 +30,7 @@
   --tabs: #e9eee4;
   --tabs-line: #ccd4c5;
   --input: #ffffff;
-  --input-line: #bdc9b6;
+  --input-line: #9fae97;
   --target: #e9eee4;
   --target-label: #356044;
   --target-ink: #26342b;
@@ -76,7 +76,7 @@
   --tabs: #182226ed;
   --tabs-line: #314044;
   --input: #202c30;
-  --input-line: #3b4c51;
+  --input-line: #4b5f65;
   --target: #203b34;
   --target-label: #9bddcb;
   --target-ink: #d9f4eb;
@@ -1863,7 +1863,7 @@ footer p {
 
 .finish-summary span {
   color: var(--muted);
-  font: 700 .62rem/1 var(--mono);
+  font: 700 .78rem/1 var(--mono);
 }
 
 .finish-warning {
@@ -2885,6 +2885,11 @@ footer p {
   background: var(--surface);
 }
 
+.extra-exercise-picker {
+  margin: 14px 0 22px;
+  padding: 4px 16px;
+}
+
 .free-session-picker > p {
   margin: 0 0 14px;
   line-height: 1.6;
@@ -3273,6 +3278,42 @@ footer {
   font-weight: 650;
 }
 
+/* The legacy layer sized these for an all-caps mono face (.58–.66rem). Once the
+   redesign dropped the caps they read as ~9–10px, so bring them up to a legible
+   floor. Form inputs use 16px so phones do not zoom on focus. */
+.primary-action,
+.secondary-action {
+  font-size: .84rem;
+}
+
+.text-action,
+.modal-close,
+.connection-advanced summary {
+  font-size: .8rem;
+}
+
+.eyebrow {
+  font-size: .7rem;
+}
+
+.finish-fields label,
+.autumn-panel label,
+.connection-advanced label {
+  font-size: .78rem;
+  line-height: 1.2;
+}
+
+.finish-fields input,
+.finish-fields textarea,
+.autumn-panel input,
+.autumn-panel select {
+  font-size: 1rem;
+}
+
+.finish-fields label>div small {
+  font-size: .78rem;
+}
+
 .pending-sync pre {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
@@ -3281,9 +3322,16 @@ footer {
   color: var(--danger);
 }
 
+.past-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .past-session .danger-action {
   min-height: 44px;
-  margin-top: 6px;
 }
 
 .install-button {
@@ -4112,18 +4160,6 @@ footer {
 
 .journey-reading p {
   text-align: right;
-}
-
-.progress-checkin-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.progress-checkin-actions button {
-  min-height: 42px;
-  padding: 7px 9px;
-  font-size: .76rem;
 }
 
 .progress-journey + .bodyweight-chart-card {
@@ -5012,12 +5048,6 @@ footer {
   .journey-reading {
     grid-template-columns: 1fr auto;
   }
-  .progress-checkin-actions {
-    grid-template-columns: 1fr 1fr;
-  }
-  .progress-checkin-actions button:last-child {
-    grid-column: 1 / -1;
-  }
   .progress-context-grid {
     grid-template-columns: 1fr;
   }
@@ -5205,4 +5235,55 @@ footer {
     width: 40px;
     height: 40px;
   }
+}
+
+/* One page-title style for every top-level tab (Food and Plan already use it). */
+.progress-heading h2,
+.session-history > h2 {
+  margin: .25rem 0 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+
+.session-history > h2 {
+  margin-bottom: 1rem;
+}
+
+/* Same distance from the header to the page title on every tab. */
+.plan-panel,
+.session-history {
+  margin-top: 14px;
+}
+
+.session-history {
+  display: flow-root;
+}
+
+.progress {
+  padding-top: 0;
+}
+
+.progress .progress-heading {
+  margin-top: 14px;
+}
+
+/* Count badge beside "Paired devices" instead of a bare trailing number. */
+.peer-devices h3 span {
+  display: inline-grid;
+  min-width: 1.5em;
+  margin-left: .35rem;
+  padding: .1rem .4rem;
+  place-items: center;
+  color: var(--muted);
+  background: var(--soft);
+  border-radius: 999px;
+  font-size: .75rem;
+  vertical-align: .1em;
+}
+
+/* Reserve the scrollbar so content does not shift sideways when switching
+   between short and long tabs on desktop. */
+html {
+  scrollbar-gutter: stable;
 }

@@ -50,7 +50,7 @@ try {
  await page.getByText(/Backup restored\./).waitFor();
  await page.locator('.export-menu > summary').click();
  await page.getByRole('button',{name:'Progress',exact:true}).click();
- await page.locator('.progress-outlook > summary').click();
+ await page.getByRole('button',{name:/Short-term outlook/}).click();
  const outlook=page.locator('.progress-outlook');
  for(const kind of ['Weight','Lifts','Measurements']) {
    await outlook.getByRole('button',{name:kind,exact:true}).click();

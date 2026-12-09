@@ -1,11 +1,6 @@
 .progress-outlook { border:1px solid var(--line); border-radius:10px; background:var(--surface); min-width:0; }
-.progress-outlook>summary { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1rem; padding:1rem 1.2rem; cursor:pointer; list-style:none; }
-.progress-outlook>summary::-webkit-details-marker { display:none; }
-.progress-outlook>summary::before { content:'+'; font-size:1.4rem; font-weight:400; color:var(--muted); width:1rem; }
-.progress-outlook[open]>summary::before { content:'−'; }
-.progress-outlook>summary>span { font-size:1rem; font-weight:650; }.progress-outlook>summary>small { margin-left:auto; color:var(--muted); font-size:.78rem; }
-.progress-outlook summary:focus-visible,.progress-outlook button:focus-visible,.progress-outlook select:focus-visible { outline:2px solid var(--push);outline-offset:3px; }
-.outlook-content { padding:0 1.2rem 1.2rem; border-top:1px solid var(--quiet-line); }
+.progress-outlook button:focus-visible,.progress-outlook select:focus-visible { outline:2px solid var(--push);outline-offset:3px; }
+.outlook-content { padding:0 1.2rem 1.2rem; }
 .outlook-controls { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.8rem; margin:1rem 0; }
 .outlook-views,.outlook-horizons { display:flex; gap:.3rem; flex-wrap:wrap; }
 .progress-outlook .outlook-views button,.progress-outlook .outlook-horizons button { min-height:40px; padding:.5rem .7rem; font-size:.78rem; background:transparent; }
@@ -25,7 +20,7 @@
 .outlook-plot figcaption { display:flex;gap:.8rem 1rem;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.72rem; }.outlook-plot figcaption>span { display:flex;align-items:center;gap:.35rem; }.outlook-plot i { display:block;width:14px;height:3px;background:var(--muted); }.outlook-plot .outlook-original-key { height:2px;background:var(--muted);border-top:1px dashed var(--surface); }.outlook-plot .outlook-current-key { height:3px;background:var(--push); }.outlook-plot .outlook-observed-key { height:2px;background:var(--ink); }
 .outlook-transparency,.outlook-save-error,.outlook-message,.outlook-lift-note,.outlook-method { margin:.6rem 0 0;font-size:.78rem;line-height:1.6;color:var(--muted);max-width:78ch; }.outlook-message { color:var(--ink); }.outlook-save-error { color:var(--pull-soft-ink); }.outlook-method { border-top:1px solid var(--quiet-line);padding-top:.8rem;margin-top:.9rem; }
 .outlook-compare { margin-top:1.2rem; }
-@media(max-width:600px) { .progress-outlook>summary { padding:.9rem; }.progress-outlook>summary>small { margin-left:2rem;flex-basis:100%; }.outlook-content { padding:0 .9rem 1rem; }.outlook-controls { gap:.5rem; }.outlook-views { width:100%; }.progress-outlook .outlook-views button { flex:1;padding:.55rem .45rem; }.outlook-horizons { width:100%;justify-content:flex-end; }.outlook-values { gap:1rem; }.outlook-values>div { min-width:calc(50% - .5rem); }.outlook-values .outlook-future { width:100%; }.outlook-values dd { font-size:1.4rem; } }
+@media(max-width:600px) { .outlook-content { padding:0 .9rem 1rem; }.outlook-controls { gap:.5rem; }.outlook-views { width:100%; }.progress-outlook .outlook-views button { flex:1;padding:.55rem .45rem; }.outlook-horizons { width:100%;justify-content:flex-end; }.outlook-values { gap:1rem; }.outlook-values>div { min-width:calc(50% - .5rem); }.outlook-values .outlook-future { width:100%; }.outlook-values dd { font-size:1.4rem; } }
 
 .outlook-page-heading { padding:1.2rem; }
 .outlook-page-heading h3 { margin:0; }

@@ -3,7 +3,9 @@
 .cloud-photo-heading h3 { margin:0; font-size:1.05rem; }
 .cloud-photo-backup p { margin:0; color:var(--muted); font-size:.79rem; line-height:1.55; overflow-wrap:anywhere; }
 .cloud-photo-heading p { margin-top:.3rem; }
-.cloud-photo-state { flex-shrink:0; padding:.35rem .5rem; color:var(--legs-soft-ink); background:var(--legs-soft); border-radius:6px; font-size:.7rem; font-weight:700; }
+/* Neutral unless backup is actually on, so "Unavailable" and "Off" do not read as success. */
+.cloud-photo-state { flex-shrink:0; padding:.35rem .5rem; color:var(--muted); background:var(--soft); border-radius:6px; font-size:.7rem; font-weight:700; }
+.cloud-photo-state[data-on] { color:var(--legs-soft-ink); background:var(--legs-soft); }
 .cloud-photo-backup>button { justify-self:start; }
 .cloud-photo-actions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
 .cloud-photo-existing { padding-top:.8rem; display:grid; justify-items:start; gap:.6rem; border-top:1px solid var(--line); }
