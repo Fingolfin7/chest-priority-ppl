@@ -3,6 +3,7 @@ import { MEASUREMENT_KEYS, localDay, type BodyMeasurement, type MeasurementKey, 
 import type { HistoryMap } from './historyMigration';
 import { liftOutlookPoints, measurementOutlookPoints, projectLift, projectMeasurement, projectWeight, type OutlookEstimate, type OutlookPoint, type ProgressProjection, type ProjectionParameters } from './projectionModel';
 import { createForecastSnapshot, FORECAST_HISTORY_CHANGE_EVENT, loadForecastHistory, saveForecastSnapshotIfDue, type ForecastSnapshot } from './forecastHistory';
+import { chartScale } from './progressModel';
 import './projections.css';
 
 const metricLabels: Record<MeasurementKey, string> = {chest:'Chest',waist:'Waist',arms:'Arms',thighs:'Thighs'};
@@ -36,8 +37,7 @@ function OutlookPlot({actual,original,weeks,estimate,projection,unit}: {
   const originalRange=originalEstimate?[originalEstimate.low,originalEstimate.high,valueAt(original.parameters,original.parameters.latestDate)]:[];
   const currentRange=estimate&&currentParameters?[estimate.low,estimate.high,valueAt(currentParameters,currentParameters.latestDate)]:[];
   const values=[...actual.map(point=>point.value),...original.points.map(point=>point.value),...originalRange,...currentRange];
-  const minimum=Math.max(0,Math.min(...values)), maximum=Math.max(...values);
-  const padding=Math.max((maximum-minimum)*.15,1),low=Math.max(0,minimum-padding),high=maximum+padding;
+  const {min:low,max:high,ticks}=chartScale(values);
   const x=(date:string)=>48+((dayNumber(date)-start)/Math.max(end-start,1))*290;
   const y=(value:number)=>132-((value-low)/Math.max(high-low,1))*100;
   const band=(parameters:ProjectionParameters,forecast:OutlookEstimate)=>{
@@ -47,7 +47,7 @@ function OutlookPlot({actual,original,weeks,estimate,projection,unit}: {
   const originalBase=valueAt(original.parameters,original.parameters.latestDate);
   const currentBase=currentParameters?valueAt(currentParameters,currentParameters.latestDate):null;
   return <figure className="outlook-plot"><svg viewBox="0 0 360 166" role="img" aria-label={`Recorded ${unit} readings, an original saved forecast${estimate?' and current projection':''}`}>
-    {[low,(low+high)/2,high].map(value=><g key={value}><line x1="48" y1={y(value)} x2="338" y2={y(value)} className="outlook-grid"/><text x="40" y={y(value)+3} textAnchor="end">{number(value)}</text></g>)}
+    {ticks.map(value=><g key={value}><line x1="48" y1={y(value)} x2="338" y2={y(value)} className="outlook-grid"/><text x="40" y={y(value)+3} textAnchor="end">{number(value)}</text></g>)}
     {originalEstimate&&<polygon points={band(original.parameters,originalEstimate)} className="outlook-original-band"/>}
     {estimate&&currentParameters&&<polygon points={band(currentParameters,estimate)} className="outlook-band"/>}
     <polyline points={actual.map(point=>`${x(point.date)},${y(point.value)}`).join(' ')} className="outlook-observed"/>
