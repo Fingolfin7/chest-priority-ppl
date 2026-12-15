@@ -89,7 +89,7 @@ export function FullBackup({ manager, embedded = false, mode = "backup", hidden 
       <details className="backup-details"><summary>What is included?</summary><p>Workout records, the food log, body records and saved forecasts are included. Account credentials and device pairing keys are left out. Photos are included only when selected; optional cloud photo backup is managed separately in Progress → Photos.</p></details>
     </> : <>
       <h2>Restore a complete backup</h2>
-      <p>Choose a complete Rolling PPL backup. Review the contents before you restore it.</p>
+      <p>Choose a complete Rolling Strength backup. Review the contents before you restore it.</p>
       <label className="backup-file">Choose complete backup<input type="file" accept=".json,.txt,application/json" disabled={busy} onChange={(event) => void choose(event)} /></label>
       {ready && <div className="backup-preview">
         <strong>Ready to restore</strong>

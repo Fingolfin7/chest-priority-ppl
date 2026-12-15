@@ -29,8 +29,8 @@ test("pasted and downloaded backups tolerate BOM and whitespace but reject unrel
     assert.equal(parseBackupText(`\uFEFF  \n${await createBackupFile(history, [], format).text()}\n`).sessions.length, 1);
   }
   assert.throws(() => parseBackupText("  "), /paste its contents/);
-  assert.throws(() => parseBackupText("Workout went well today"), /Rolling PPL CSV/);
-  assert.throws(() => parseBackupText('{"sessions":"wrong"}'), /Rolling PPL JSON/);
+  assert.throws(() => parseBackupText("Workout went well today"), /Rolling Strength CSV/);
+  assert.throws(() => parseBackupText('{"sessions":"wrong"}'), /Rolling Strength JSON/);
 });
 
 test("desktop browsers share JSON as importable text up front; phones keep .json unless refused before", async () => {

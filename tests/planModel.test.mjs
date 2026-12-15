@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as A from '@automerge/automerge';
 import { defaultPlanState, programPreset } from '../src/defaultPlan.ts';
-import { newPhase, trainingForWorkout, normalizePlanState, mergePlanStates, phaseSequence, nextWorkoutForPhase, validateWorkoutTraining } from '../src/planModel.ts';
+import { programLibrary, programQueue, newPhase, trainingForWorkout, normalizePlanState, mergePlanStates, phaseSequence, nextWorkoutForPhase, validateWorkoutTraining } from '../src/planModel.ts';
 import { createSyncDoc, emptySyncSnapshot, updateSyncDoc, projectSyncDoc } from '../src/peerSyncModel.ts';
 import { completeWorkout, addWorkoutToHistory, nextWorkout, workoutLabel, workoutSummary, isWorkoutKey } from '../src/sessionModel.ts';
 import { validateSessionEdit } from '../src/sessionEditing.ts';
@@ -128,4 +128,57 @@ test('custom programme and frozen active prescriptions survive synced state and 
   const completed = projectSyncDoc(createSyncDoc({...restored,activeWorkout:null,completed:[corrected],next:nextWorkoutForPhase(session.workout,session.training,phase)}));
   assert.equal(completed.next,'upper');
   assert.deepEqual(completed.completed[0].training,active.training);
+});
+
+test('program totals survive repeated selection, renamed versions, peer sync and a zero-session revision', () => {
+  const { state, phase: away } = customPhase();
+  const base = state.phases[0];
+  const empty = newPhase(state, 'Empty', '', base.workouts, '2026-12-07T08:00:00Z', 'empty', {
+    programId: base.programId, programName: base.programName, sequence: base.sequence,
+  });
+  const returned = newPhase(empty, 'Return', '', base.workouts, '2026-12-09T08:00:00Z', 'return', {
+    programId: base.programId, programName: 'Renamed PPL', sequence: base.sequence,
+  });
+  const log = (id, workout, plan, day) => ({
+    id, workout, startedAt: day + 'T09:00:00Z', endedAt: day + 'T10:00:00Z',
+    ...(plan ? { training: trainingForWorkout(plan, workout) } : {}),
+    note: '', bodyweight: '', sync: { status: 'unsynced' },
+    exercises: [{ name: 'Barbell bench press', priority: 'must', sets: [{ load: '50', reps: '6' }] }],
+  });
+  const sessions = [
+    log('new', 'pull', returned.phases.at(-1), '2026-12-10'),
+    log('untagged', 'push', null, '2026-09-10'),
+    log('away', 'upper', away, '2026-11-18'),
+    log('old', 'legs', base, '2026-10-10'),
+  ];
+  const free = log('free', 'push', base, '2026-12-11');
+  free.training.sessionKind = 'free';
+  sessions.push(free);
+  const restored = projectSyncDoc(createSyncDoc({ ...emptySyncSnapshot(), planState: returned, completed: sessions, next: 'legs' }));
+  const items = programLibrary(restored.planState, restored.completed);
+  assert.deepEqual(items.map(item => item.records.length), [3, 1]);
+  assert.equal(items[0].last.id, 'new');
+  assert.equal(items[0].revisions.length, 3);
+  assert.equal(items[0].next, 'legs');
+  const switched = { ...returned, currentId: away.id };
+  assert.equal(programQueue(switched, items[0].plan, 'legs', sessions), 'lower');
+  assert.equal(programQueue(returned, away, 'lower', sessions), 'legs');
+  assert.equal(nextWorkoutForPhase('upper', sessions[2].training, items[0].plan, 'legs'), 'legs');
+  assert.equal(mergePlanStates(returned, switched).phases.length, 4);
+  assert.equal(restored.completed.length, sessions.length);
+});
+
+test('three, four and five day templates have valid, independent workouts and wrap after the last day', () => {
+  for (const [id, days] of [['full-three', 3], ['upper-four', 4], ['hybrid-five', 5]]) {
+    const { name, sequence, workouts } = programPreset(id);
+    assert.equal(sequence.length, days);
+    const plan = newPhase(defaultPlanState(), name, '', workouts, undefined, id, { programId: id, programName: name, sequence }).phases.at(-1);
+    for (const [index, key] of sequence.entries()) {
+      const training = trainingForWorkout(plan, key);
+      assert.ok(training.exercises.length >= 4);
+      assert.equal(nextWorkoutForPhase(key, training, plan), sequence[(index + 1) % days]);
+    }
+    workouts[sequence[0]].exercises[0].sets = '9';
+    assert.notEqual(programPreset(id).workouts[sequence[0]].exercises[0].sets, '9');
+  }
 });

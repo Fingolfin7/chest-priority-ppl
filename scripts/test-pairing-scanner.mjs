@@ -62,7 +62,7 @@ try {
   assert.equal(camera.width,frameWidth);assert.equal(camera.height,frameHeight);assert.equal(camera.fit,'cover');
   assert.ok(Math.abs(camera.rect.width-camera.rect.height)<2,'Camera must fill the square without portrait pillarboxing');
   await b.evaluate(data=>window.testCameraShow(data),await QRCode.toDataURL('https://example.invalid/not-a-device'));
-  await b.getByText(/Point at the QR shown in Rolling PPL/).waitFor();
+  await b.getByText(/Point at the QR shown in Rolling Strength/).waitFor();
   assert.equal(await a.getByTestId('paired-device').count(),0);
   await b.screenshot({path:`outputs/peer-scanner/scanner-${frameWidth}x${frameHeight}.png`});
   await b.evaluate(data=>window.testCameraShow(data),picture);

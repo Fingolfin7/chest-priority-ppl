@@ -1,7 +1,7 @@
 {
-  "name": "Rolling PPL Workout Log",
-  "short_name": "Rolling PPL",
-  "description": "A phone-first chest-prioritized rolling Push/Pull/Legs workout log.",
+  "name": "Rolling Strength",
+  "short_name": "Rolling",
+  "description": "Build training programs, log workouts and pick up where you left off.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -31,7 +31,7 @@ import { activeLiftGoals, goalMarksReachedAt, liftGoalProgress, type LiftGoalsDa
 import { Nutrition } from "./Nutrition";
 import { PhotoProgress } from "./PhotoProgress";
 import { PlanPanel, SessionPlanEditor } from "./PlanPanel";
-import { currentPhase, trainingForWorkout, normalizePlanState, phaseSequence, phaseProgramName, phaseProgramId, nextWorkoutForPhase, PLAN_STORAGE_KEY, type TrainingPhase, type PlanExercise, type PlanWorkouts } from "./planModel";
+import { currentPhase, programQueue, trainingForWorkout, normalizePlanState, phaseSequence, phaseProgramName, phaseProgramId, nextWorkoutForPhase, PLAN_STORAGE_KEY, type TrainingPhase, type PlanExercise, type PlanWorkouts } from "./planModel";
 import { createFreeSession, freeSessionCatalog, addFreeSessionExercise, addWorkoutExercise } from "./freeSession";
 import { FreeSessionPicker } from "./FreeSessionPicker";
 import { ExercisePicker } from "./ExercisePicker";
@@ -301,7 +301,7 @@ function AutumnConnection({ settings, projects, status, busy, pending, onSetting
           </label>
           {project && <p>{isBodyweightMetric(project.metric)
             ? `Bodyweight from finished workouts and Progress weigh-ins is logged as ${autumnMetricLabel(project.metric)}.`
-            : `${project.name} doesn't track bodyweight, so it stays in Rolling PPL. Give the project a Bodyweight number in Autumn to log it there.`}</p>}
+            : `${project.name} doesn't track bodyweight, so it stays in Rolling Strength. Give the project a Bodyweight number in Autumn to log it there.`}</p>}
           {subprojects.length > 0 && <fieldset className="autumn-subprojects" disabled={!settings.token || busy}>
             <legend>Subprojects (optional)</legend>
             <div className="autumn-subproject-list">
@@ -395,8 +395,15 @@ function App({ manager }: { manager: PeerSyncManager }) {
     return [key, [...new Map(definitions.map((item) => [item.name, item])).values()]];
   }));
   const savePlan = (nextPlan: typeof planState) => {
-    try { const saved = normalizePlanState(nextPlan); const newCurrent = currentPhase(saved); const newSequence = phaseSequence(newCurrent); const newNext = phaseProgramId(phase) === phaseProgramId(newCurrent) && newSequence.includes(next) ? next : newSequence[0]; manager.change({ ...manager.getSnapshot(), planState: saved, next: newNext }); return ""; }
-    catch (error) { return error instanceof Error ? error.message : "Unable to save the training phase."; }
+    try {
+      const saved = normalizePlanState(nextPlan);
+      const snapshot = manager.getSnapshot();
+      const newNext = programQueue(saved, phase, snapshot.next, snapshot.completed);
+      manager.change({ ...snapshot, planState: saved, next: newNext });
+      if (!snapshot.activeWorkout && saved.currentId !== planState.currentId) setActiveTab(newNext);
+      return "";
+    }
+    catch (error) { return error instanceof Error ? error.message : "Unable to save the program."; }
   };
   const setDrafts = bindField(manager, "drafts");
   const setCheckpoints = bindField(manager, "checkpoints");
@@ -646,11 +653,11 @@ function App({ manager }: { manager: PeerSyncManager }) {
     };
   }, [activeWorkout, checkpoints, drafts, exerciseChoices, activeExercises]);
   return <>
-    <header className="app-header"><div className="app-brand"><h1>Rolling PPL</h1><p>{phaseProgramName(phase)} / no weekly reset</p></div><nav className="primary-nav" aria-label="App sections">{([['train','Train'],['food','Food'],['progress','Progress'],['sessions','Sessions'],['plan','Plan']] as const).map(([view,label]) => <button type="button" key={view} className={appView === view ? "active" : ""} aria-current={appView === view ? "page" : undefined} onClick={() => { setAppView(view); if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}><NavigationIcon view={view}/><span>{label}</span>{view === "train" && activeWorkout && <i aria-label="Workout in progress" />}</button>)}</nav><div className="header-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}><ThemeIcon theme={theme} /></button><details className="utility-menu"><summary>More</summary><div className="utility-menu-panel"><PeerSyncPanel manager={manager} /><button className="utility-button" type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); openAutumn(); }}>Autumn{failed > 0 && <b aria-label={`${failed} failed`}>{failed}</b>}</button><DataMenu manager={manager} history={history} workouts={completed} onImport={importHistory} />{installPrompt && <button className="install-button" type="button" onClick={installApp}>Install</button>}</div></details></div></header>
+    <header className="app-header"><div className="app-brand"><img src="./icon.svg" width="36" height="36" alt="" /><h1>Rolling Strength</h1></div><nav className="primary-nav" aria-label="App sections">{([['train','Train'],['food','Food'],['progress','Progress'],['sessions','Sessions'],['plan','Plan']] as const).map(([view,label]) => <button type="button" key={view} className={appView === view ? "active" : ""} aria-current={appView === view ? "page" : undefined} onClick={() => { setAppView(view); if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}><NavigationIcon view={view}/><span>{label}</span>{view === "train" && activeWorkout && <i aria-label="Workout in progress" />}</button>)}</nav><div className="header-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}><ThemeIcon theme={theme} /></button><details className="utility-menu"><summary>More</summary><div className="utility-menu-panel"><PeerSyncPanel manager={manager} /><button className="utility-button" type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); openAutumn(); }}>Autumn{failed > 0 && <b aria-label={`${failed} failed`}>{failed}</b>}</button><DataMenu manager={manager} history={history} workouts={completed} onImport={importHistory} />{installPrompt && <button className="install-button" type="button" onClick={installApp}>Install</button>}</div></details></div></header>
     <main>
       {appView === "train" ? <div className={`train-view ${accentFor(activeWorkout?.workout ?? nextKey)}${finishing ? " finishing" : ""}`}>{summarySession && <WorkoutSummary session={summarySession} history={history} autumnReady={autumnReadyFor(summarySession)} onSync={(session) => void syncWorkout(session)} onConnect={openAutumn} onDismiss={() => setDismissedSummary(summarySession.id)} liftGoals={liftGoals} onGoals={() => { storeLocal("rolling-ppl-progress-tab-v1", "lifts"); try { sessionStorage.setItem(OPEN_LIFT_GOALS_KEY, "1"); } catch { /* The section still opens by tap. */ } setAppView("progress"); window.scrollTo({ top: 0 }); }} />}
         <TrainingRail next={nextKey} phase={phase} active={activeWorkout} finishEndedAt={finishEndedAt ?? undefined} finishing={finishing} onSetNext={(workout) => { setNext(workout); setActiveTab(workout); }} onStart={startWorkout} onFinish={beginFinish} onCancel={cancelWorkout} />
-        <div className={`training-phase-note ${!activeWorkout ? "has-free-start" : ""}`}><span>{activeWorkout?.training?.programName ?? phaseProgramName(phase)} / <strong>{activeWorkout?.training?.phaseName ?? (activeWorkout ? "Original workout" : phase.name)}</strong></span>{!activeWorkout && <button className="text-action free-session-start" type="button" onClick={startFreeSession}>Start free session</button>}{activeWorkout && !isFree && !finishing && <button className="text-action" type="button" onClick={() => setAdjusting(!adjusting)}>{adjusting ? "Close adjustments" : "Adjust this workout"}</button>}</div>
+        <div className={`training-phase-note ${!activeWorkout ? "has-free-start" : ""}`}><strong>{activeWorkout?.training?.programName ?? phaseProgramName(phase)}</strong>{!activeWorkout && <button className="text-action free-session-start" type="button" onClick={startFreeSession}>Start free session</button>}{activeWorkout && !isFree && !finishing && <button className="text-action" type="button" onClick={() => setAdjusting(!adjusting)}>{adjusting ? "Close adjustments" : "Adjust this workout"}</button>}</div>
         {adjusting && activeWorkout && <SessionPlanEditor key={activeWorkout.id} exercises={activeExercises} saved={savedExercises} draftsWithSets={Object.entries(drafts).filter(([, sets]) => sets.some((set) => set.load.trim() || set.reps.trim())).map(([name]) => name)} onClose={() => setAdjusting(false)} onSave={(exercises) => {
           try { setActiveWorkout({ ...activeWorkout, training: { ...(activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout)), exercises } }); setAdjusting(false); return ""; } catch (error) { return error instanceof Error ? error.message : "Unable to save session adjustments."; }
         }} />}
@@ -659,7 +666,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
         <div className="workout-tabs train-workout-tabs" role="tablist" aria-label="Choose a workout to view">{viewSequence.map((key) => <button key={key} role="tab" aria-selected={viewTab === key} className={`${accentFor(key)}${viewTab === key ? ` active ${key}` : ""}`} onClick={() => setActiveTab(key)}>{viewWorkouts[key].name ?? workoutLabel(key)}<small>{activeWorkout?.workout === key ? "logging now" : `${viewWorkouts[key].exercises.length} exercises`}</small></button>)}</div>
         <Workout key={viewTab} accent={accentFor(viewTab)} free={isFree && activeWorkout?.workout === viewTab} workout={viewTab} data={viewWorkouts[viewTab]} onOpen={setLightbox} history={history} drafts={drafts} choices={exerciseChoices} enabled={activeWorkout?.workout === viewTab && !finishing} activeWorkoutId={activeWorkout?.workout === viewTab ? activeWorkout.id : undefined} checkpoints={checkpoints} onChoiceChange={chooseExercise} onDraftChange={updateDraft} onSave={saveExercise} />{activeWorkout && !isFree && !finishing && !adjusting && <section className="free-session-picker extra-exercise-picker" aria-label="Extra exercise for this workout"><details open={addingExercise} onToggle={(event) => setAddingExercise(event.currentTarget.open)}><summary>Add exercise for this workout</summary><p>This exercise is only added to this workout; your programme stays the same.</p>{addingExercise && <div className="free-picker-content"><ExercisePicker catalog={freeCatalog} excluded={activeExercises.flatMap((exercise) => [exercise.name, ...(exercise.alternatives ?? [])])} disabled={activeExercises.length >= 30} prescriptions onSelect={(exercise) => { setActiveWorkout(addWorkoutExercise(activeWorkout, exercise, activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout))); setActiveTab(activeWorkout.workout); setAddingExercise(false); }} />{activeExercises.length >= 30 && <p>This workout has reached the 30 exercise limit.</p>}</div>}</details></section>}<Notes original={phaseProgramId(phase) === defaultPlanState().phases[0].programId} /></div>
         : appView === "food" ? <Nutrition nutrition={nutrition} sessions={completed} body={bodyProgress} onChange={(edit) => manager.set("nutrition", edit)} />
-        : appView === "plan" ? <PlanPanel state={planState} sessions={completed} activePhase={activeWorkout?.training?.phaseName} onSave={savePlan} /> : appView === "sessions" ? <SessionHistory sessions={completed} definitions={sessionDefinitions} autumn={autumn} getSession={(id) => manager.getSnapshot().completed.find((session) => session.id === id)} onSave={saveSessionEdit} onDelete={deleteSession} /> : <Progress sessions={completed} history={history} liftGoals={liftGoals} phase={phase} phases={planState.phases} onPlan={() => setAppView("plan")} onGoalsChange={(data) => manager.set("liftGoals", data)} />}
+        : appView === "plan" ? <PlanPanel state={planState} sessions={completed} queued={nextKey} activePhase={activeWorkout ? activeWorkout.training?.programName ?? "your original program" : undefined} onSave={savePlan} /> : appView === "sessions" ? <SessionHistory sessions={completed} definitions={sessionDefinitions} autumn={autumn} getSession={(id) => manager.getSnapshot().completed.find((session) => session.id === id)} onSave={saveSessionEdit} onDelete={deleteSession} /> : <Progress sessions={completed} history={history} liftGoals={liftGoals} phase={phase} phases={planState.phases} onPlan={() => setAppView("plan")} onGoalsChange={(data) => manager.set("liftGoals", data)} />}
     </main>
     {appView === "train" && <footer><p>Exercise imagery from the public-domain <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">Free Exercise DB</a> (Unlicense).</p></footer>}
     <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
@@ -709,12 +716,12 @@ async function boot() {
 if (navigator.locks) {
   void navigator.locks.request("rolling-ppl-writer-v1", { ifAvailable: true }, async (lock) => {
     if (!lock) {
-      document.getElementById("root")!.textContent = "Rolling PPL is already open in another tab in this browser. Use that tab, or close it and reload this page.";
+      document.getElementById("root")!.textContent = "Rolling Strength is already open in another tab in this browser. Use that tab, or close it and reload this page.";
       return;
     }
     await boot();
     await new Promise<void>(() => {});
-  }).catch((error) => { document.getElementById("root")!.textContent = `Rolling PPL could not open its local data: ${String(error)}. Your saved data has not been cleared.`; });
+  }).catch((error) => { document.getElementById("root")!.textContent = `Rolling Strength could not open its local data: ${String(error)}. Your saved data has not been cleared.`; });
 } else {
-  void boot().catch((error) => { document.getElementById("root")!.textContent = `Rolling PPL could not open its local data: ${String(error)}. Your saved data has not been cleared.`; });
+  void boot().catch((error) => { document.getElementById("root")!.textContent = `Rolling Strength could not open its local data: ${String(error)}. Your saved data has not been cleared.`; });
 }

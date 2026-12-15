@@ -1,4 +1,4 @@
-/* Rolling PPL application styles: the original base stylesheet merged with the
+/* Rolling Strength application styles: the original base stylesheet merged with the
    redesign layer. Rules keep their cascade order; later sections override earlier ones. */
 
 * {
@@ -1638,9 +1638,6 @@ footer p {
     padding-inline: 1rem;
     gap: .65rem;
   }
-  .app-brand p {
-    display: none;
-  }
   .primary-nav button {
     min-width: 78px;
   }
@@ -3024,14 +3021,22 @@ footer {
   }
 }
 
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.app-brand img {
+  border-radius: 24%;
+  flex: none;
+}
+
 .app-brand h1 {
   font-size: 1.08rem;
   letter-spacing: -.025em;
-}
-
-.app-brand p {
-  margin-top: 2px;
-  font-size: .72rem;
+  line-height: 1.1;
 }
 
 .primary-nav {
@@ -4696,8 +4701,9 @@ footer {
   .app-brand h1 {
     font-size: 1rem;
   }
-  .app-brand p {
-    font-size: .7rem;
+  .app-brand img {
+    width: 30px;
+    height: 30px;
   }
   .primary-nav {
     height: calc(62px + env(safe-area-inset-bottom));

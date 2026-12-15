@@ -1,3 +1,4 @@
+import { libraryExercises } from "./exerciseLibrary.ts";
 import type { PlanExercise, PlanState, PlanWorkouts } from "./planModel.ts";
 import { legacyExerciseDefinitions } from "./legacyExerciseDefinitions.ts";
 
@@ -34,10 +35,45 @@ export const defaultWorkouts: PlanWorkouts = {
 
 export function defaultPlanState(): PlanState { return { currentId: "original-ppl-v1", phases: [{ id: "original-ppl-v1", name: "Chest emphasis", purpose: "Build strength and muscle with a rolling Push, Pull, Legs sequence.", startedAt: "2026-10-02T00:00:00.000Z", programId: "original-ppl-program", programName: "Chest-priority PPL", sequence: ["push", "pull", "legs"], workouts: structuredClone(defaultWorkouts) }] }; }
 
-export type ProgramPreset = "ppl" | "upper-lower" | "full-body" | "custom";
+export type ProgramPreset = "ppl" | "upper-lower" | "full-body" | "full-three" | "upper-four" | "hybrid-five" | "custom";
 export function programPreset(preset: ProgramPreset): { name: string; sequence: string[]; workouts: PlanWorkouts } {
   if (preset === "ppl") return { name: "Chest-priority PPL", sequence: ["push", "pull", "legs"], workouts: structuredClone(defaultWorkouts) };
-  const pick = (...names: string[]) => names.map((name) => structuredClone(Object.values(defaultWorkouts).flatMap((workout) => workout.exercises).find((exercise) => exercise.name === name)!));
+  const pick = (...names: string[]) => names.map((name) => {
+    const original = Object.values(defaultWorkouts).flatMap(workout => workout.exercises).find(exercise => exercise.name === name);
+    if (original) return structuredClone(original);
+    const item = libraryExercises.find(exercise => exercise.name === name);
+    if (!item) throw new Error(`Unknown exercise: ${name}`);
+    return { ...structuredClone(item), rest: "2 min", ...(name === "Dumbbell Shoulder Press" ? { loadSuffix: " each" } : {}) };
+  });
+  const day = (name: string, summary: string, ...names: string[]) => ({
+    name, summary, exercises: pick(...names).map((exercise, index) => ({
+      ...exercise, priority: index < 4 ? "must" as const : "optional" as const,
+    })),
+  });
+  const rotation = (name: string, workouts: PlanWorkouts) => ({ name, sequence: Object.keys(workouts), workouts });
+  if (preset === "full-three") return rotation("Full body A/B/C", {
+    "full-a": day("Full A", "Squat and bench", "Back squat", "Barbell bench press", "Seated Cable Rows", "Leg curl", "Lateral raise"),
+    "full-b": day("Full B", "Hinge and vertical press", "Romanian Deadlift", "Dumbbell Shoulder Press", "Vertical pull", "Bulgarian split squat", "Barbell curl"),
+    "full-c": day("Full C", "Single-leg work and incline press", "Bulgarian split squat", "Incline dumbbell bench press", "Bent-over barbell row", "Barbell Hip Thrust", "Cable triceps pushdown"),
+  });
+  if (preset === "upper-four" || preset === "hybrid-five") {
+    const first = {
+      "upper-a": day("Upper A", "Bench and row", "Barbell bench press", "Bent-over barbell row", "Dumbbell Shoulder Press", "Vertical pull", "Cable triceps pushdown", "Barbell curl"),
+      "lower-a": day("Lower A", "Squat focus", "Back squat", "Romanian Deadlift", "Leg Extensions", "Calf raise", "Ab crunch machine"),
+    };
+    const hinge = day("Lower B", "Hinge focus", "Conventional deadlift", "Bulgarian split squat", "Leg curl", "Calf raise", "Ab crunch machine");
+    if (preset === "upper-four") return rotation("Upper / Lower A/B", {
+      ...first,
+      "upper-b": day("Upper B", "Incline press and back", "Incline dumbbell bench press", "Vertical pull", "Seated Cable Rows", "Lateral raise", "Dumbbell hammer curl", "Overhead dumbbell triceps extension"),
+      "lower-b": hinge,
+    });
+    return rotation("Upper / Lower + PPL", {
+      upper: { ...first["upper-a"], name: "Upper" }, lower: { ...first["lower-a"], name: "Lower" },
+      push: day("Push", "Chest and shoulders", "Incline dumbbell bench press", "Chest press machine", "Lateral raise", "Cable triceps pushdown", "Overhead dumbbell triceps extension"),
+      pull: day("Pull", "Back and biceps", "Vertical pull", "Seated Cable Rows", "Rear-delt fly", "Dumbbell hammer curl", "Barbell curl"),
+      legs: { ...hinge, name: "Legs" },
+    });
+  }
   if (preset === "upper-lower") return { name: "Upper / Lower", sequence: ["upper", "lower"], workouts: {
     upper: { name: "Upper", summary: "Press, pull, shoulders and arms", exercises: pick("Barbell bench press", "Bent-over barbell row", "Vertical pull", "Lateral raise", "Cable triceps pushdown", "Barbell curl") },
     lower: { name: "Lower", summary: "Squat, hinge and legs", exercises: pick("Back squat", "Conventional deadlift", "Leg curl", "Calf raise", "Ab crunch machine") },
@@ -45,5 +81,5 @@ export function programPreset(preset: ProgramPreset): { name: string; sequence: 
   if (preset === "full-body") return { name: "Full body", sequence: ["full-body"], workouts: {
     "full-body": { name: "Full body", summary: "Squat, press and pull", exercises: pick("Back squat", "Barbell bench press", "Bent-over barbell row", "Leg curl", "Lateral raise") },
   } };
-  return { name: "My programme", sequence: ["workout-a"], workouts: { "workout-a": { name: "Workout A", summary: "", exercises: [{ name: "", sets: "3", reps: "8–12", rest: "", warmup: "", cue: "", priority: "must", demos: [] }] } } };
+  return { name: "", sequence: ["workout-a"], workouts: { "workout-a": { name: "Workout A", summary: "", exercises: [{ name: "", sets: "3", reps: "8–12", rest: "", warmup: "", cue: "", priority: "must", demos: [] }] } } };
 }

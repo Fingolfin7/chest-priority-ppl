@@ -44,7 +44,7 @@ function openDatabase(): Promise<IDBDatabase> {
       resolve(db);
     };
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("Close other Rolling PPL tabs, then reload."));
+    request.onblocked = () => reject(new Error("Close other Rolling Strength tabs, then reload."));
   });
 }
 function readState(db: IDBDatabase): Promise<StoredState> {
@@ -167,7 +167,7 @@ export class PeerSyncManager {
       const stored = await readState(this.db);
       const saved = stored.meta ?? stored.legacy;
       if (saved) {
-        if (stored.meta ? stored.meta.version !== 2 || !stored.document : stored.legacy!.version !== 1) throw new Error("This sync data needs a newer version of Rolling PPL.");
+        if (stored.meta ? stored.meta.version !== 2 || !stored.document : stored.legacy!.version !== 1) throw new Error("This sync data needs a newer version of Rolling Strength.");
         let doc = A.load<SyncData>(stored.meta ? stored.document! : stored.legacy!.document);
         for (const change of stored.meta ? stored.changes : []) doc = A.loadIncremental(doc, change);
         this.doc = doc; this.seed = undefined;
@@ -307,7 +307,7 @@ export class PeerSyncManager {
     transport.start();
   }
   async enable() {
-    if (!this.db || !this.identity) throw new Error("Device sync storage is unavailable. Close other Rolling PPL tabs, then reload.");
+    if (!this.db || !this.identity) throw new Error("Device sync storage is unavailable. Close other Rolling Strength tabs, then reload.");
     if (this.view.removed) { this.identity = await createIdentity(); this.devices = []; this.refresh(); }
     this.refresh({ enabled: true, error: "" }); await this.persist(); this.startTransport();
   }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "rolling-ppl-v48";
+const CACHE_NAME = "rolling-ppl-v49";
 // Keep on-demand library images across app upgrades. Never cache unrelated hosts.
 const EXERCISE_IMAGE_CACHE = "rolling-ppl-exercise-images-v1";
 const EXERCISES = [
@@ -96,7 +96,13 @@ self.addEventListener("fetch", (event) => {
         return await caches.match("./") ?? Response.error();
       }
     }
-    const cached = await caches.match(event.request);
+    // A server can vary on Origin. Module and image requests can differ from
+    // the install fetch. Only ignore that variation for bundled static files.
+    const staticFile = url.href.startsWith(new URL("./assets/", self.location.href).href)
+      || APP_SHELL.some(path => path !== "./" && new URL(path, self.location.href).href === url.href);
+    const cached = staticFile
+      ? await (await caches.open(CACHE_NAME)).match(event.request, { ignoreVary: true })
+      : await caches.match(event.request);
     if (cached) return cached;
     const response = await fetch(event.request);
     if (response.ok) {

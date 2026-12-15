@@ -35,7 +35,7 @@ export function PairingScanner({ onScan, onCancel }: { onScan: (invitation: stri
               if (stopped) return;
               stop(); callbacks.current.onScan(code); return;
             } catch (cause) {
-              if (!stopped) setStatus(cause instanceof Error && cause.message.includes("expired") ? "This code expired. Show a new QR on your other device." : "Point at the QR shown in Rolling PPL → Devices.");
+              if (!stopped) setStatus(cause instanceof Error && cause.message.includes("expired") ? "This code expired. Show a new QR on your other device." : "Point at the QR shown in Rolling Strength → Devices.");
             }
           }
         }

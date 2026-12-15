@@ -69,7 +69,7 @@ export function DataMenu({ history, workouts, onImport, manager }: {
       const preferText = prefersTextSharing(navigator.userAgent, navigator.maxTouchPoints, localStorage.getItem(JSON_AS_TEXT_KEY) === "1");
       shareFile = shareableBackup(file, (data) => navigator.canShare(data), preferText);
       if (!shareFile) { setNotice({ kind: "info", message: "This browser cannot share this file. Use Download or Copy to clipboard instead." }); return; }
-      await navigator.share({ files: [shareFile], title: "Rolling PPL workout history" });
+      await navigator.share({ files: [shareFile], title: "Rolling Strength workout history" });
       setNotice({ kind: "info", message: `Pick Drive, WhatsApp, email or another app in the share sheet.${shareFile.name.endsWith(".json.txt") ? " The .json.txt file restores the same way as .json." : ""}` });
     } catch (error) {
       const name = error instanceof Error ? error.name : "";

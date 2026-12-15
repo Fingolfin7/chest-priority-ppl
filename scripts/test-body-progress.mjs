@@ -36,7 +36,7 @@ try {
  await page.getByLabel('Weight (kg)',{exact:true}).fill('66.2');
  await page.getByRole('button',{name:'Save weigh-in',exact:true}).click();
  await page.getByText('Weigh-in saved on this device.',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Log measurements',exact:true}).click();
+ await page.getByRole('button',{name:'Add measurements',exact:true}).click();
  await page.getByLabel('Chest (cm)',{exact:true}).fill('95');
  await page.getByLabel('Waist (cm)',{exact:true}).fill('78');
  await page.getByRole('button',{name:'Save measurements',exact:true}).click();
@@ -49,12 +49,12 @@ try {
  await page.screenshot({path:`${output}/body-mobile.png`,fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'body mobile overflow');
  await page.getByRole('button',{name:'Plan',exact:true}).click();
- await page.getByRole('button',{name:'Start next phase',exact:true}).click();
- await page.getByLabel('Phase focus',{exact:true}).fill('Build toward 70 kg');
- await page.getByRole('button',{name:'Review workouts',exact:true}).click();
+ await page.getByRole('button',{name:'Edit program',exact:true}).click();
+ await page.getByLabel('Program name',{exact:true}).fill('Build toward 70 kg');
+ await page.locator('.lift-line').first().click();
  await page.getByLabel('Sets',{exact:true}).first().fill('2');
- await page.getByRole('button',{name:'Save and start phase',exact:true}).click();
- await page.getByText('New phase saved. It applies to your next workout.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Save changes',exact:true}).click();
+ await page.getByText('Changes saved.',{exact:true}).waitFor();
  await page.screenshot({path:`${output}/plan-mobile.png`,fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'plan mobile overflow');
  await page.getByRole('button',{name:'Progress',exact:true}).click();
@@ -132,7 +132,7 @@ try {
  await restored.getByRole('button',{name:'Plan',exact:true}).click();
  await restored.getByRole('heading',{name:'Build toward 70 kg',exact:true}).waitFor();
  await restored.getByRole('button',{name:'Progress',exact:true}).click();
- await restored.getByRole('heading',{name:'Building toward 70 kg',exact:true}).waitFor();
+ await restored.getByRole('heading',{name:'70 kg target',exact:true}).waitFor();
  await restored.getByRole('tab',{name:'Photos',exact:true}).click();
  await restored.getByRole('combobox',{name:/Earlier photo/}).waitFor();
  assert.equal(await restored.locator('.photo-card').count(),2);
@@ -149,7 +149,7 @@ try {
  for(const width of [320,1280]) {
    await restored.setViewportSize({width,height:900});
    assert.equal(await restored.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`photos overflow ${width}`);
-   await restored.getByRole('tab',{name:'Overview',exact:true}).click();
+   await restored.getByRole('tab',{name:'Body',exact:true}).click();
    assert.equal(await restored.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`body overflow ${width}`);
    await restored.getByRole('button',{name:'Plan',exact:true}).click();
    assert.equal(await restored.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`plan overflow ${width}`);
@@ -158,7 +158,7 @@ try {
  }
  await restored.getByRole('button',{name:'Switch to dark mode',exact:true}).click();
  await restored.screenshot({path:`${output}/photos-desktop-dark.png`,fullPage:true});
- await restored.getByRole('tab',{name:'Overview',exact:true}).click();
+ await restored.getByRole('tab',{name:'Body',exact:true}).click();
  await restored.screenshot({path:`${output}/body-desktop-dark.png`,fullPage:true});
  assert.deepEqual(errors,[]);
  console.log(`PASS: body, plans, camera cleanup, photo comparison/delete, backup restore, responsive views; ${fixture.workouts.length} imported workouts.`);

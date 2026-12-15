@@ -16,6 +16,19 @@ export function phaseProgress(phase: TrainingPhase, sessions: CompletedWorkout[]
   const training = sessions.filter((session) => workoutBelongsToPhase(session, phase)).sort((a, b) => a.endedAt.localeCompare(b.endedAt));
   const firstSession = training[0];
   const startedAt = phase.id === "original-ppl-v1" && firstSession && firstSession.endedAt < phase.startedAt ? (firstSession.startedAt ?? firstSession.endedAt) : phase.startedAt;
+  return summarizeTraining(training, startedAt, readings, measurements, endedAt);
+}
+
+// Body measurements are calendar observations, including time spent on other programs.
+export function programProgress(records: CompletedWorkout[], readings: WeightReading[], measurements: BodyMeasurement[]) {
+  const training = [...records].sort((a, b) => Date.parse(a.endedAt) - Date.parse(b.endedAt));
+  if (!training.length) return null;
+  const last = new Date(training.at(-1)!.endedAt);
+  last.setDate(last.getDate() + 1);
+  return summarizeTraining(training, training[0].startedAt ?? training[0].endedAt, readings, measurements, last.toISOString());
+}
+
+function summarizeTraining(training: CompletedWorkout[], startedAt: string, readings: WeightReading[], measurements: BodyMeasurement[], endedAt?: string) {
   const start = localDay(new Date(startedAt));
   const end = endedAt ? localDay(new Date(endedAt)) : undefined;
   const during = (date: string) => date >= start && (!end || date < end);

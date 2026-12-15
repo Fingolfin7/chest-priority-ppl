@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { CompletedWorkout } from './sessionModel';
-import type { TrainingPhase } from './planModel';
+import { programLibrary, phaseProgramName, type TrainingPhase } from './planModel';
 import { localDay, weightGoal, weightMilestones, type BodyProgressData, type WeightReading } from './bodyProgressModel';
 import { getProgressPhotos, PHOTO_PROGRESS_CHANGE_EVENT } from './photoStorage';
-import { phaseProgress, suggestedWeightMilestones } from './progressOverviewModel';
+import { programProgress, suggestedWeightMilestones } from './progressOverviewModel';
 import { nextScheduledCheckIn, photoCheckInDue, skipPhotoCheckIn } from './photoCheckInModel';
 import { usePhotoCheckInPreferences } from './usePhotoCheckIns';
 
@@ -39,8 +39,28 @@ function PhotoCheckIn({milestones,onOpen}:{milestones:Array<{target:number;susta
 
 export function ProgressContext({data,readings,sessions,phase,phases,onPhotos,onPlan}:{data:BodyProgressData;readings:WeightReading[];sessions:CompletedWorkout[];phase?:TrainingPhase;phases?:TrainingPhase[];onPhotos?:()=>void;onPlan?:()=>void}) {
   const [selectedId,setSelectedId]=useState('');
-  const selected=phases?.find(item=>item.id===selectedId)??phase;
-  const end=selected?phases?.filter(item=>item.startedAt>selected.startedAt).sort((a,b)=>a.startedAt.localeCompare(b.startedAt))[0]?.startedAt:undefined;
-  const result=selected?phaseProgress(selected,sessions,readings,data.measurements,end):null;
-  return <div className="progress-context-grid"><section className="overview-phase" aria-label="Training phase progress"><div className="overview-section-title"><h3>{selected&&selected.id!==phase?.id?'Earlier phase':'Your training phase'}</h3>{onPlan&&<button className="quiet-action" type="button" onClick={onPlan}>View plan</button>}</div>{selected&&result?<><h4>{selected.name}</h4><p className="phase-progress-context">{selected.programName??'Push / Pull / Legs'} · since {date(localDay(new Date(result.startedAt)))}</p>{selected.purpose&&<p>{selected.purpose}</p>}<div className="phase-progress-stats"><div><strong>{result.workouts}</strong><span>completed workouts</span></div><div><strong className={result.weight ? undefined : 'phase-weight-empty'}>{result.weight?`${signed(result.weight.latest-result.weight.first)} kg`:'—'}</strong><span>{result.weight?`weight change · ${result.weight.count} readings`:`Weight change needs two weigh-ins since ${date(localDay(new Date(result.startedAt)))}`}</span></div></div>{result.lifts.length>0&&<div className="phase-lift-changes"><h5>Top working sets · first → latest</h5>{result.lifts.map(lift=><p key={lift.name}><span>{lift.name}</span><strong>{number(lift.first.load)} × {lift.first.reps} → {number(lift.latest.load)} × {lift.latest.reps}</strong></p>)}<small>Loads in kg as recorded; reps shown for context.</small></div>}{result.measurements.length>0&&<p className="phase-tape-changes">{result.measurements.map(item=>`${item.key} ${signed(item.latest-item.first)} cm`).join(' · ')}</p>}{!result.workouts&&<p className="overview-empty-hint">Completed workouts will build this phase’s training record.</p>}{(phases?.length??0)>1&&<label className="phase-history-select">Explore a phase<select value={selected.id} onChange={event=>setSelectedId(event.target.value)}>{[...(phases??[])].reverse().map(item=><option key={item.id} value={item.id}>{item.name}{item.id===phase?.id?' · current':''}</option>)}</select></label>}</>:<p>Start a training phase to see its progress here.</p>}</section><PhotoCheckIn milestones={weightMilestones(readings,data.goal)} onOpen={onPhotos}/></div>;
+  const programs = phase ? programLibrary({ currentId: phase.id, phases: phases ?? [phase] }, sessions) : [];
+  const selected = programs.find(item => item.id === selectedId) ?? programs[0];
+  const result = selected && programProgress(selected.records, readings, data.measurements);
+  return <div className="progress-context-grid"><section className="overview-phase" aria-label="Program progress">
+    <div className="overview-section-title"><h3>{selected?.current ? "Current program" : "Program progress"}</h3>
+      {onPlan && <button className="quiet-action" type="button" onClick={onPlan}>View plan</button>}
+    </div>
+    {selected && <h4>{phaseProgramName(selected.plan)}</h4>}
+    {result && selected.last ? <>
+      <p className="phase-progress-context">First to last session · {date(localDay(new Date(result.startedAt)))} – {date(localDay(new Date(selected.last.endedAt)))}</p>
+      <div className="phase-progress-stats">
+        <div><strong>{result.workouts}</strong><span>completed workouts</span></div>
+        <div><strong className={result.weight ? undefined : 'phase-weight-empty'}>{result.weight ? `${signed(result.weight.latest-result.weight.first)} kg` : '—'}</strong>
+          <span>{result.weight ? `overall weight change · ${result.weight.count} readings` : 'Weight change needs two weigh-ins in this date range'}</span>
+        </div>
+      </div>
+      {result.lifts.length>0&&<div className="phase-lift-changes"><h5>Top working sets · first → latest</h5>{result.lifts.map(lift=><p key={lift.name}><span>{lift.name}</span><strong>{number(lift.first.load)} × {lift.first.reps} → {number(lift.latest.load)} × {lift.latest.reps}</strong></p>)}<small>Loads in kg as recorded; reps shown for context.</small></div>}{result.measurements.length>0&&<p className="phase-tape-changes">{result.measurements.map(item=>`${item.key} ${signed(item.latest-item.first)} cm`).join(' · ')}</p>}
+      </> : <p className="overview-empty-hint">Complete a workout to see your progress here.</p>}
+    {programs.length > 1 && <label className="phase-history-select">Explore a program
+      <select value={selected.id} onChange={event => setSelectedId(event.target.value)}>
+        {programs.map(item => <option key={item.id} value={item.id}>{phaseProgramName(item.plan)}{item.current ? " · current" : ""}</option>)}
+      </select>
+    </label>}
+  </section><PhotoCheckIn milestones={weightMilestones(readings,data.goal)} onOpen={onPhotos}/></div>;
 }

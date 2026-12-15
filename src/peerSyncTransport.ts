@@ -88,7 +88,7 @@ export class PeerSyncTransport {
     this.start();
     const deadline = Date.now() + 20_000;
     while (this.running && !this.blocked && !this.peer?.open && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 100));
-    if (!this.peer?.open || this.blocked || !this.running) throw new Error(this.blocked ? 'Close the other Rolling PPL tab, then retry sync.' : 'Could not reach the pairing service. Check your connection and retry.');
+    if (!this.peer?.open || this.blocked || !this.running) throw new Error(this.blocked ? 'Close the other Rolling Strength tab, then retry sync.' : 'Could not reach the pairing service. Check your connection and retry.');
   }
   // The one-use secret in a fresh invitation authenticates the joining browser,
   // so a matching, unexpired invitation links without a separate approval step.

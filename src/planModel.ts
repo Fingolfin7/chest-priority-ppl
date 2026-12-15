@@ -1,4 +1,4 @@
-import { isWorkoutKey, WORKOUT_SEQUENCE, workoutLabel, nextWorkout, type WorkoutKey } from "./sessionModel.ts";
+import { isWorkoutKey, WORKOUT_SEQUENCE, workoutLabel, nextWorkout, type WorkoutKey, type CompletedWorkout } from "./sessionModel.ts";
 
 export type PlanExercise = {
   name: string; sets: string; reps: string; rest: string; warmup: string; cue: string;
@@ -107,7 +107,46 @@ export function trainingForWorkout(phase: TrainingPhase, workout: WorkoutKey): W
 export function nextWorkoutForPhase(workout: WorkoutKey, training: WorkoutTraining | undefined, phase: TrainingPhase, queued?: WorkoutKey): WorkoutKey {
   const sequence = phaseSequence(phase);
   if (training?.sessionKind === "free") return queued && sequence.includes(queued) ? queued : sequence[0];
-  if ((training?.programId ?? "original-ppl-program") !== phaseProgramId(phase)) return sequence[0];
+  if ((training?.programId ?? "original-ppl-program") !== phaseProgramId(phase)) return queued && sequence.includes(queued) ? queued : sequence[0];
   const following = nextWorkout(workout, training?.sequence ?? WORKOUT_SEQUENCE);
   return sequence.includes(following) ? following : sequence[0];
+}
+
+// Revisions are immutable backup and sync records. A switch only moves the current pointer.
+export function programLibrary(state: PlanState, sessions: CompletedWorkout[]) {
+  const versions = new Map<string, TrainingPhase[]>();
+  const owners = new Map<string, string>();
+  const logs = new Map<string, CompletedWorkout[]>();
+  for (const phase of state.phases) {
+    const id = phaseProgramId(phase);
+    owners.set(phase.id, id);
+    if (!versions.has(id)) versions.set(id, []);
+    versions.get(id)!.push(phase);
+  }
+  for (const session of sessions) {
+    if (session.training?.sessionKind === "free") continue;
+    const id = session.training
+      ? owners.get(session.training.phaseId) ?? session.training.programId
+      : WORKOUT_SEQUENCE.includes(session.workout) ? "original-ppl-program" : undefined;
+    if (!id) continue;
+    if (!logs.has(id)) logs.set(id, []);
+    logs.get(id)!.push(session);
+  }
+  return [...versions].map(([id, revisions]) => {
+    revisions.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    const active = revisions.find(item => item.id === state.currentId);
+    const plan = active ?? revisions[0];
+    const records = (logs.get(id) ?? []).sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt));
+    const last = records[0];
+    const sequence = phaseSequence(plan);
+    const next = last && sequence.includes(last.workout) ? nextWorkout(last.workout, sequence) : sequence[0];
+    return { id, plan, revisions, records, last, next, current: Boolean(active) };
+  }).sort((a, b) => Number(b.current) - Number(a.current) ||
+    Date.parse(b.last?.endedAt ?? b.plan.startedAt) - Date.parse(a.last?.endedAt ?? a.plan.startedAt));
+}
+
+export function programQueue(state: PlanState, previous: TrainingPhase, queued: WorkoutKey, sessions: CompletedWorkout[]) {
+  const plan = currentPhase(state);
+  if (phaseProgramId(previous) === phaseProgramId(plan) && phaseSequence(plan).includes(queued)) return queued;
+  return programLibrary(state, sessions)[0].next;
 }

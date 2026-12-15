@@ -114,7 +114,7 @@ function findWorkout(session: ExportSession, workouts: CompletedWorkout[]) {
 }
 
 export function createJsonBackup(history: HistoryMap, workouts: CompletedWorkout[], exportedAt = new Date().toISOString()) {
-  return JSON.stringify({ schemaVersion: 2, app: "Rolling PPL", exportedAt, sessions: exportSessions(history), workouts }, null, 2);
+  return JSON.stringify({ schemaVersion: 2, app: "Rolling Strength", exportedAt, sessions: exportSessions(history), workouts }, null, 2);
 }
 
 export function createCsvBackup(history: HistoryMap, workouts: CompletedWorkout[]) {
@@ -159,7 +159,7 @@ export function parseCsvBackup(text: string): ParsedBackup {
   const header = rows.shift()?.map((value) => value.trim()) ?? [];
   const required = ["exercise", "session_timestamp", "session_id", "set_number", "load", "reps"];
   const columns = Object.fromEntries(CSV_HEADERS.map((name) => [name, header.indexOf(name)]));
-  if (required.some((name) => columns[name] < 0)) throw new Error("This is not a Rolling PPL CSV export.");
+  if (required.some((name) => columns[name] < 0)) throw new Error("This is not a Rolling Strength CSV export.");
   const getRaw = (row: string[], name: string) => columns[name] >= 0 ? (row[columns[name]] ?? "").replace(/^'(?='*[=+\-@])/, "") : "";
   const get = (row: string[], name: string) => getRaw(row, name).trim();
   const grouped = new Map<string, ExportSession>();
@@ -210,7 +210,7 @@ export function parseCsvBackup(text: string): ParsedBackup {
 
 export function parseJsonBackup(text: string): ParsedBackup {
   let value: unknown; try { value = JSON.parse(text); } catch { throw new Error("The JSON file is not valid."); }
-  if (!isRecord(value) || !Array.isArray(value.sessions)) throw new Error("This is not a Rolling PPL JSON export.");
+  if (!isRecord(value) || !Array.isArray(value.sessions)) throw new Error("This is not a Rolling Strength JSON export.");
   const sessions = value.sessions.map((session, index) => normalizeSession(session, index + 1));
   const workouts = Array.isArray(value.workouts) ? value.workouts.map((workout, index) => normalizeWorkout(workout, index + 1)) : [];
   if (!sessions.length && !workouts.length) throw new Error("The export contains no sessions.");

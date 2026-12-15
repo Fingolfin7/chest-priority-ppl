@@ -33,7 +33,7 @@ function parseMetric(value: unknown): AutumnMetric | undefined {
 const KG_UNIT = /^(kg|kgs|kilos?|kilograms?)$/i;
 const LB_UNIT = /^(lb|lbs|pounds?)$/i;
 
-/** A project number Rolling PPL can log bodyweight into: a weight unit, or a "weight" name with no unit. */
+/** A project number Rolling Strength can log bodyweight into: a weight unit, or a "weight" name with no unit. */
 export function isBodyweightMetric(metric?: AutumnMetric): metric is AutumnMetric {
   if (!metric) return false;
   const unit = metric.unit.trim();

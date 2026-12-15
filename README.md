@@ -1,6 +1,6 @@
-# Rolling PPL
+# Rolling Strength
 
-A phone-first, chest-prioritized rolling Push/Pull/Legs workout tracker. The sequence advances when a workout is finished instead of resetting every Monday, so missed days never create makeup work.
+A phone-first strength training log with a library of reusable programs. The sequence advances when a workout is finished instead of resetting every Monday, so missed days never create makeup work.
 
 ## Features
 
@@ -37,9 +37,9 @@ Food records sync between paired devices and are included in complete backups. E
 
 Between those, progress uses an estimated max (Epley, from sets of up to 12 reps or the goal's reps if higher) so sets at other rep counts still count. The bar runs from your estimate when the goal was set to the goal. "Now" is the best estimate in the four weeks up to your latest session for that lift. Timing appears only with at least four sessions over three weeks of rising estimates in the last eight weeks, as a widened month range. Goals sync between paired devices and are included in complete backups; the latest save or deletion wins.
 
-## Body progress, photos, and training phases
+## Body progress, photos, and programs
 
-The Progress overview connects your goal, weight trend, measurements, photos and training phase. Record independent weigh-ins without starting a workout. Each local calendar day contributes one reading; an independent entry takes precedence over workout bodyweight. Seven-day averages count only recorded days.
+The Progress overview connects your goal, weight trend, measurements, photos and training program. Record independent weigh-ins without starting a workout. Each local calendar day contributes one reading; an independent entry takes precedence over workout bodyweight. Seven-day averages count only recorded days.
 
 Set a goal weight and optionally select suggested intermediate milestones. First reached and sustained are separate achievements. Sustained means a trailing seven-day average at or above the target with at least three recorded days. Gaps are allowed; missing readings are never invented.
 
@@ -61,7 +61,9 @@ Independent weigh-ins, tape measurements, goals, workouts and training phases us
 
 Complete backups have a 300 MiB limit; photo backups support up to 1,000 photos and 256 MiB per file. For larger collections, download a records backup and export photo batches by view/date from **Progress → Photos → Storage and backups**. Individual photos can be downloaded from their preview. A records backup cannot recover photos.
 
-**Plan** supports whole programmes: Push/Pull/Legs, Upper/Lower, Full body, or your own ordered sequence of 1–12 named workouts. Edit exercises and prescriptions, then save a named phase. Prior phases remain available. Workouts retain their starting programme, sequence and prescriptions; later changes do not rewrite completed sessions or change an active session's plan.
+**Plan > My programs** lists one entry per program, including session totals, the last training date and the next workout. **Make current** resumes after the last logged workout in that program. Switching only changes the current selection and queue. Original untagged PPL sessions count toward Chest-priority PPL. Free sessions stay in Sessions and lift history, outside the rotation. Progress groups working sets by program and shows overall body changes from the first to last session, including breaks.
+
+**New program** opens a blank builder or an editable template. The three-day full body, four-day Upper / Lower A/B and five-day Upper / Lower + PPL rotations join the original templates. Days describe the order, with no weekly reset. Name, reorder or duplicate workouts and tap a lift to change its sets, reps, priority or exercise. Choose **Save and use program** to switch now or **Save to library** for later. Editing a saved program keeps your current selection. **View workouts > Previous versions** keeps older prescriptions available, including earlier phases. Sessions and active workouts keep their original prescriptions. Complete backups and device sync keep the existing program and phase IDs.
 
 Training and body tracking run in the offline-capable PWA without an account. Only optional cloud photo backup requires signing in. Install from Chrome on Android or Safari's Add to Home Screen on iPhone. Backups remain necessary even when persistent browser storage is granted.
 
@@ -104,11 +106,11 @@ Save exercises and finish as usual. The session appears in Sessions and updates 
 
 Open **Sessions > Edit session**. To remove a session logged by mistake, open **Session details > Delete session**; its sets leave lift history on every paired browser, and an Autumn record is not deleted. Correct the start/end time, bodyweight, note, loads, or reps; add missed exercises/sets or remove incorrect entries. **Save changes** updates the session and its progression history together. **Cancel editing** discards the draft. Existing session and set IDs are preserved, and the active workout and next-workout sequence stay intact. If the session changes on another device while the editor is open, reopen it before saving.
 
-Edits sync to paired Rolling PPL browsers. For a workout linked to Autumn, use **Update in Autumn** on its session card. Compare the current start time, finish time, note, and bodyweight reading with the Rolling PPL values. Choose the changed fields to send and, if needed, edit the proposed note to carry over text written in Autumn. **Apply selected changes** updates the linked session. If the Autumn session changes during review, refresh the preview and choose the fields again.
+Edits sync to paired Rolling Strength browsers. For a workout linked to Autumn, use **Update in Autumn** on its session card. Compare the current start time, finish time, note, and bodyweight reading with the Rolling Strength values. Choose the changed fields to send and, if needed, edit the proposed note to carry over text written in Autumn. **Apply selected changes** updates the linked session. If the Autumn session changes during review, refresh the preview and choose the fields again.
 
 ## Autumn sync
 
-Open **More → Autumn**, connect with an Autumn username/password or API token, and choose the current gym project. Select any optional subprojects, then press **Confirm project and sync**. Connecting or picking a project alone sends nothing. Confirm again after reconnecting, changing the destination, or upgrading from a version that guessed the project. The password is used only for sign-in and is never stored. The returned token stays in that browser and is excluded from Rolling PPL backups.
+Open **More → Autumn**, connect with an Autumn username/password or API token, and choose the current gym project. Select any optional subprojects, then press **Confirm project and sync**. Connecting or picking a project alone sends nothing. Confirm again after reconnecting, changing the destination, or upgrading from a version that guessed the project. The password is used only for sign-in and is never stored. The returned token stays in that browser and is excluded from Rolling Strength backups.
 
 Once confirmed, each saved workout is sent automatically. The workout summary shows Sending, Synced, or the failure reason with **Try again**; the Autumn button shows a count of failed sessions. Sessions from the last three days that never reached Autumn (closed tab, offline) are retried when the app opens or comes back online. Workouts already assigned to another project wait until that project is confirmed. Autumn deduplicates by session ID, so retries never create duplicates.
 
@@ -128,7 +130,7 @@ Every browser has a private ECDH key stored in IndexedDB. Pairing authenticates 
 
 Use **Remove** beside a paired device to stop syncing with it. Removal records reach other connected paired browsers and propagate to offline browsers when they reconnect. Already received copies cannot be erased remotely. To rejoin after removal, the removed browser creates a new identity when pairing again. If it was removed while offline and never received the notice, use **How device sync works → Reset browser pairing** first; this keeps its workouts. Pair each additional browser with at least one existing device; changes can pass through devices as they reconnect.
 
-The sync store is kept locally in IndexedDB as a compacted document plus small incremental changes, alongside the original one-time migration snapshot. A synchronous recovery journal protects edits while database commits finish. A peer is acknowledged only after received changes are saved. Keep using **Data → Workout export** for independent backups; normal JSON/CSV exports contain workout data, not device private keys or the complete merge history. Use one Rolling PPL tab per browser profile while logging or syncing.
+The sync store is kept locally in IndexedDB as a compacted document plus small incremental changes, alongside the original one-time migration snapshot. A synchronous recovery journal protects edits while database commits finish. A peer is acknowledged only after received changes are saved. Keep using **Data → Workout export** for independent backups; normal JSON/CSV exports contain workout data, not device private keys or the complete merge history. Use one Rolling Strength tab per browser profile while logging or syncing.
 
 Validation: `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`. The optional `node scripts/test-peer-sync.mjs` browser check uses Playwright with installed Chrome in isolated contexts and synthetic data. Install Playwright separately or set `PLAYWRIGHT_MODULE` to its module URL. Run the dev server first; `SYNC_TEST_URL` overrides its URL. Set `SYNC_TEST_PRODUCTION=1` when testing a production preview to also verify service-worker offline reload. Screenshots are saved under ignored `outputs/peer-sync/`. `node scripts/test-pairing-scanner.mjs` verifies QR decoding, automatic linking, and camera cleanup using synthetic camera frames in isolated browsers (no webcam access). Camera cases use `SCANNER_FRAME=720x1280` (default), `1080x1920`, or `1280x720`; `SCANNER_QR_TOP=1` checks an off-center code. QR frames are scaled down and slightly blurred to exercise phone-like input.
 

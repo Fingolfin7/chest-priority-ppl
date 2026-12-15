@@ -1,22 +1,8 @@
 .plan-panel { margin: 30px 0; }
-.phase-current, .plan-form, .phase-history > details { padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.phase-current h3 { margin: 8px 0; font-size: 1.8rem; }
-.phase-summary { display: flex; gap: 12px; margin: 24px 0; }
-.phase-summary > div { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
-.phase-summary strong, .phase-workouts h4 { text-transform: capitalize; }
-.phase-history { margin: 28px 0; }
-.phase-history > details { margin-bottom: 12px; }
-.phase-history > details > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 14px; }
-.phase-history summary span { display: grid; gap: 6px; }
-.phase-history summary small, .plan-help, .plan-alternatives { color: var(--muted); font-size: .85rem; line-height: 1.6; }
-.phase-history summary b { font-size: .75rem; color: var(--push); }
-.phase-workouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 24px; }
-.phase-workouts ol { padding-left: 20px; }
-.phase-workouts li { margin: 12px 0; }
-.phase-workouts li span { display: block; font-size: .8rem; color: var(--muted); margin-top: 5px; }
+.plan-form { padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.plan-help, .plan-alternatives { color: var(--muted); font-size: .85rem; line-height: 1.6; }
 .plan-form label { display: flex; flex-direction: column; gap: 8px; font-size: .85rem; }
 .plan-form input, .plan-form textarea, .plan-form select { width: 100%; padding: 11px 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; min-width: 0; }
-.phase-fields { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; margin: 24px 0; }
 .plan-exercises { display: grid; gap: 16px; }
 .plan-exercise { margin: 0; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 10px; }
 .plan-exercise legend { font-weight: 600; font-size: .8rem; padding: 0 8px; }
@@ -31,28 +17,11 @@
 .session-plan-editor { margin: 20px 0; }
 .training-phase-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0; color: var(--muted); font-size: .85rem; }
 .training-phase-note strong { color: var(--ink); }
-.programme-title { margin: 0; color: var(--muted); font-weight: 650; }
-.programme-route { list-style: none; counter-reset: route; display: flex; flex-wrap: wrap; gap: 0; margin: 24px 0; padding: 0; }
-.programme-route li { counter-increment: route; display: grid; grid-template-columns: 28px 1fr; align-items: center; column-gap: 8px; min-width: 135px; flex: 1; padding: 14px 20px 14px 0; border-top: 2px solid var(--push); }
-.programme-route li::before { content: counter(route); grid-row: 1 / 3; color: var(--push); font-size: .9rem; font-weight: 750; }
-.programme-route li span { color: var(--muted); font-size: .75rem; }
 .programme-presets { margin: 20px 0; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .programme-presets > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .programme-presets button { display: grid; gap: 7px; min-height: 86px; padding: 16px; text-align: left; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
 .programme-presets button:hover { border-color: var(--push); }
 .programme-presets button span { color: var(--muted); font-size: .8rem; }
-.plan-editor-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-.plan-editor-heading h3 { margin: 0; font-size: 1.4rem; }
-.plan-editor-heading > span { color: var(--muted); font-size: .8rem; white-space: nowrap; }
-.workout-tabs.programme-tabs { display: flex; overflow-x: auto; gap: 4px; margin: 20px 0; }
-.programme-tabs button { flex: 1 0 110px; text-transform: none; }
-.programme-tabs button.active { background: var(--push); }
-.programme-sequence-editor { padding: 12px 0 18px; border-bottom: 1px solid var(--line); }
-.programme-sequence-editor summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
-.programme-sequence-row { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
-.programme-sequence-row > span { color: var(--muted); font-size: .8rem; }
-.programme-sequence-row > label { flex: 1; min-width: 0; }
-.plan-workout-name { margin: 20px 0 14px; font-size: 1.15rem; }
 .workout { --workout-accent: var(--push); }
 .training-rail .rail-copy h2 { overflow-wrap: anywhere; font-size: clamp(2.1rem, 6vw, 4.5rem); line-height: 1; text-transform: none; }
 .rail-copy { min-width: 0; }
@@ -65,10 +34,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 650px) {
   .plan-form input,.plan-form textarea,.plan-form select { font-size:16px; }
-  .phase-current, .plan-form, .phase-history > details { padding: 18px; }
-  .phase-fields, .phase-workouts { grid-template-columns: 1fr; }
-  .phase-summary { gap: 7px; }
-  .phase-summary > div { padding: 10px; font-size: .8rem; }
+  .plan-form { padding: 18px; }
   .plan-exercise-heading { flex-direction: column; align-items: stretch; }
   .plan-reorder { justify-content: flex-end; }
   .plan-prescription { grid-template-columns: 1fr 1fr; }
@@ -76,7 +42,66 @@
   .programme-presets { padding: 18px; }
   .programme-presets > div { grid-template-columns: 1fr; }
   .programme-presets button { min-height: 72px; }
-  .programme-sequence-row { flex-wrap: wrap; }
-  .programme-sequence-row .plan-reorder { width: 100%; justify-content: flex-end; }
-  .programme-route li { min-width: 50%; }
 }
+
+/* Programs share the workout rail's accent and highlight the next day in each rotation. */
+.program-heading, .day-controls, .program-facts, .program-save, .day-strip, .program-cycle {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.program-heading { justify-content: space-between; margin-bottom: 14px; }
+.program-heading :is(h2,h3) { margin: 0; line-height: 1.18; flex: 1 1 145px; overflow-wrap: anywhere; }
+.program-heading h2 { font-size: clamp(1.35rem, 3vw, 1.85rem); }
+.program-library [role=status]:empty { display: none; }
+.program-library [role=status] { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.program-row { border-bottom: 1px solid var(--line); padding: 22px 20px; overflow-wrap: anywhere; }
+.program-row.is-current { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.program-row h3 { font-size: 1.26rem; }
+.program-row.is-current h3 { font-size: clamp(1.4rem, 4vw, 2rem); }
+.program-row .current-label { color: var(--push); font-size: .88rem; }
+.program-facts { font-size: .9rem; color: var(--muted); gap: 6px 16px; }
+.program-facts strong { color: var(--ink); }
+.program-cycle { gap: 5px 12px; padding: 0; list-style: none; margin: 16px 0 8px; }
+.program-cycle li { color: var(--muted); font-size: .88rem; padding: 6px 0; }
+.program-cycle li[aria-current] { color: var(--push); font-weight: 700; border-bottom: 2px solid currentColor; }
+.program-cycle small { font-weight: 500; margin-right: 4px; }
+.program-tools { position: relative; }
+.program-tools > button { position: absolute; right: 0; top: 0; min-height: 44px; }
+.program-tools summary, .program-notes summary { padding: 13px 0; font-size: .88rem; cursor: pointer; color: var(--push); font-weight: 600; }
+.program-tools > details > summary { width: fit-content; max-width: calc(100% - 112px); }
+.program-tools p, .programme-presets p { color: var(--muted); line-height: 1.5; font-size: .9rem; }
+.program-workouts details, .program-versions { border-top: 1px solid var(--line); }
+.program-workouts summary { color: var(--ink); }
+.program-workouts summary small { margin-left: 8px; }
+.program-workouts details > div, .lift-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; font-size: .9rem; }
+.program-workouts details > div span, .lift-line > span:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.program-workouts b, .lift-line b { white-space: nowrap; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.program-workouts small, .lift-line small { color: var(--muted); font-weight: 400; }
+.program-builder, .program-builder > * { min-width: 0; }
+.program-notes { margin: 2px 0 14px; }
+.program-notes textarea { resize: vertical; }
+.day-strip { gap: 6px; margin-bottom: 20px; }
+.day-strip button, .lift-line { color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--bg); padding: 12px; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.day-strip button { font-size: .88rem; font-weight: 620; min-height: 44px; }
+.day-strip span { margin-right: 8px; opacity: .8; }
+.day-strip [aria-pressed=true] { background: var(--push-soft); color: var(--push); border-color: currentColor; }
+.day-controls { align-items: flex-end; margin-bottom: 16px; }
+.day-controls label { flex: 1 1 240px; min-width: 0; }
+.day-controls .plan-reorder { flex-wrap: wrap; }
+.plan-exercises { grid-template-columns: minmax(0, 1fr); }
+.lift-line { width: 100%; min-height: 48px; align-items: center; }
+.lift-line:hover, .day-strip button:hover { border-color: var(--push); }
+.lift-line > span:last-child { color: var(--push); font-size: .8rem; }
+.close-lift { display: block; margin-left: auto; }
+.program-save { position: sticky; bottom: 0; background: var(--surface); z-index: 2; border-top: 1px solid var(--line); padding: 14px 0; margin-top: 18px; }
+.program-save p { width: 100%; margin: 0; }
+.programme-presets .program-heading button { background: transparent; padding: 6px; border: 0; min-height: 44px; color: var(--push); }
+@media (max-width: 650px) {
+  .program-row { padding: 16px 12px; }
+  .program-row .secondary-action, .program-heading .primary-action { padding: 10px 12px; font-size: .85rem; }
+  .day-controls .plan-reorder { justify-content: flex-start; }
+  .day-controls .plan-reorder button { padding: 8px; font-size: .84rem; }
+  .lift-line { padding: 10px; gap: 8px; }
+
+}
+
+@media (max-width: 720px) { .program-save { bottom: calc(62px + env(safe-area-inset-bottom)); } }

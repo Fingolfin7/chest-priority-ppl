@@ -109,8 +109,8 @@ export function AutumnSessionUpdate({ session, settings, getSession }: {
         </div>
         {field === "note" ? <label><span>Note to send</span>
           <textarea rows={6} value={note} readOnly={!selected.includes("note")} onChange={(event) => setState({ ...state, note: event.target.value })} />
-        </label> : field === "bodyweight" ? <div><span>Rolling PPL value</span><strong>{reading(preview.after.bodyweight)}</strong></div>
-          : <div><span>Rolling PPL value</span><time dateTime={preview.after[field]}>{displayedTime(preview.after[field])}</time></div>}
+        </label> : field === "bodyweight" ? <div><span>Rolling Strength value</span><strong>{reading(preview.after.bodyweight)}</strong></div>
+          : <div><span>Rolling Strength value</span><time dateTime={preview.after[field]}>{displayedTime(preview.after[field])}</time></div>}
       </div>
     </fieldset>)}
     {invalidRange && <p className="form-error" role="status">The selected changes would end the session before it starts.</p>}
