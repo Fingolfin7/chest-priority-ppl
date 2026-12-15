@@ -10,6 +10,7 @@ export type AutumnSettings = AutumnDestination & {
   baseUrl: string;
   token: string;
   username: string;
+  projectConfirmed?: boolean;
 };
 
 export type AutumnMetric = { name: string; unit: string };
@@ -58,6 +59,19 @@ export function autumnDestinationLabel({ projectName, subprojects }: AutumnDesti
 
 export function autumnDestination({ projectId, projectName, subprojects }: AutumnDestination): AutumnDestination {
   return { projectId, projectName, subprojects };
+}
+
+export function clearAutumnProject(settings: AutumnSettings): AutumnSettings {
+  return { ...settings, projectId: undefined, projectName: undefined, subprojects: undefined, projectConfirmed: false };
+}
+
+export function confirmedAutumnProject(settings: AutumnSettings) {
+  return Boolean(settings.token && settings.projectConfirmed === true && settings.projectId && settings.projectName);
+}
+
+export function canSyncWorkout(settings: AutumnSettings, sync: WorkoutSync) {
+  // A queued workout can already have a destination from another device or account.
+  return confirmedAutumnProject(settings) && (!sync.projectId || sync.projectId === settings.projectId);
 }
 
 type FetchLike = typeof fetch;

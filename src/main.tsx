@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { initializeCloudPhotoBackup } from "./cloudPhotoBackup";
 import { startCloudRecordsBackup } from "./cloudRecordsBackup";
 import {
-  DEFAULT_AUTUMN_URL, autumnDestination, autumnDestinationLabel, autumnMetricLabel, defaultAutumnSettings, getAutumnAccount,
+  DEFAULT_AUTUMN_URL, canSyncWorkout, clearAutumnProject, confirmedAutumnProject, autumnDestination, autumnDestinationLabel, autumnMetricLabel, defaultAutumnSettings, getAutumnAccount,
   isBodyweightMetric, listAutumnProjects, pushWorkoutToAutumn, signInToAutumn, type AutumnProject, type AutumnSettings,
 } from "./autumn";
 import { syncWeighInsToAutumn, type WeighInLinks } from "./autumnWeighIns";
@@ -276,7 +276,7 @@ function AutumnConnection({ settings, projects, status, busy, pending, onSetting
   const subprojects = [...available, ...selected.filter(({ id }) => !available.some((subproject) => subproject.id === id))];
   const changeProject = (id: number) => {
     const next = projects.find((item) => item.id === id);
-    onSettings({ ...settings, projectId: next?.id, projectName: next?.name, subprojects: undefined });
+    onSettings({ ...settings, projectId: next?.id, projectName: next?.name, subprojects: undefined, projectConfirmed: false });
   };
   return (
     <section className="autumn-panel" aria-labelledby="autumn-title">
@@ -308,12 +308,17 @@ function AutumnConnection({ settings, projects, status, busy, pending, onSetting
               {subprojects.map((subproject) => <label key={subproject.id}>
                 <input type="checkbox" checked={selected.some(({ id }) => id === subproject.id)} onChange={(event) => {
                   const next = event.target.checked ? [...selected, subproject] : selected.filter(({ id }) => id !== subproject.id);
-                  onSettings({ ...settings, subprojects: next.length ? next : undefined });
+                  onSettings({ ...settings, subprojects: next.length ? next : undefined, projectConfirmed: false });
                 }} />
                 <span>{subproject.name}{project && !available.includes(subproject) ? " · unavailable" : ""}</span>
               </label>)}
             </div>
           </fieldset>}
+          {confirmedAutumnProject(settings) ? <p>Sync enabled for {autumnDestinationLabel(settings)}.</p> : <>
+            <p>Sync is paused. Confirm a project to send recent workouts, eligible weigh-ins and future workouts.</p>
+            <button type="button" className="primary-action" disabled={!settings.token || !project || busy}
+              onClick={() => onSettings({ ...settings, projectConfirmed: true })}>Confirm project and sync</button>
+          </>}
           <div>
             <button type="button" className="secondary-action" disabled={!settings.token || busy} onClick={onLoad}>Load projects</button>
             <button type="button" className="text-action" disabled={!settings.token || busy} onClick={onTest}>Test connection</button>
@@ -328,10 +333,12 @@ function AutumnConnection({ settings, projects, status, busy, pending, onSetting
         {pending.map((session) => <article key={session.id}>
           <div>
             <strong>{workoutLabel(session.workout, session.training)} · {new Date(session.endedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</strong>
-            <small>{session.sync.message || `Ready for ${autumnDestinationLabel(session.sync) || autumnDestinationLabel(settings) || "your gym project"}.`}</small>
+            <small>{session.sync.projectId && session.sync.projectId !== settings.projectId
+              ? `Confirm ${session.sync.projectName || "the original project"} to sync this workout.`
+              : !confirmedAutumnProject(settings) ? "Waiting for project confirmation." : session.sync.message || `Ready for ${autumnDestinationLabel(session.sync) || autumnDestinationLabel(settings) || "your gym project"}.`}</small>
             <details><summary>Review Autumn note</summary><pre>{workoutSummary(session)}</pre></details>
           </div>
-          <button type="button" disabled={busy} onClick={() => onSync(session)}>{session.sync.status === "error" ? "Retry" : "Sync"}</button>
+          <button type="button" disabled={busy || !canSyncWorkout(settings, session.sync)} onClick={() => onSync(session)}>{session.sync.status === "error" ? "Retry" : "Sync"}</button>
         </article>)}
       </div>}
       <details className="connection-advanced">
@@ -410,7 +417,11 @@ function App({ manager }: { manager: PeerSyncManager }) {
   const [finishEndedAt, setFinishEndedAt] = useState<string | null>(null);
   const [finishError, setFinishError] = useState("");
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
-  const [autumn, setAutumn] = useState<AutumnSettings>(() => ({ ...defaultAutumnSettings(), ...readStored<Partial<AutumnSettings>>(AUTUMN_KEY, {}) }));
+  const [autumn, setAutumn] = useState<AutumnSettings>(() => {
+    const saved = { ...defaultAutumnSettings(), ...readStored<Partial<AutumnSettings>>(AUTUMN_KEY, {}) };
+    // Older versions guessed a gym project and never recorded explicit consent.
+    return confirmedAutumnProject(saved) ? saved : clearAutumnProject(saved);
+  });
   const [autumnProjects, setAutumnProjects] = useState<AutumnProject[]>([]);
   const [autumnStatus, setAutumnStatus] = useState("");
   const [autumnBusy, setAutumnBusy] = useState(false);
@@ -491,7 +502,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
     const result = completeWorkout({ active: activeWorkout, definitions: resolvedExercises(activeExercises, exerciseChoices).map(({ name, priority, loadSuffix }) => ({ name, priority, loadSuffix })), drafts, bodyweight, note: sessionNote, endedAt: finishEndedAt ?? new Date().toISOString() });
     if (!result.session) { setFinishError(result.error || "The workout could not be saved."); return; }
     const session = result.session;
-    if (autumn.projectId && autumn.projectName) session.sync = { ...session.sync, ...autumnDestination(autumn) };
+    if (confirmedAutumnProject(autumn)) session.sync = { ...session.sync, ...autumnDestination(autumn) };
     const names = workoutExerciseNames(activeExercises);
     const following = nextWorkoutForPhase(session.workout, session.training, phase, nextKey);
     manager.change({ ...manager.getSnapshot(), history: addWorkoutToHistory(history, session), completed: [session, ...completed.filter((item) => item.id !== session.id)], drafts: Object.fromEntries(Object.entries(drafts).filter(([name]) => !names.has(name))), checkpoints: Object.fromEntries(Object.entries(checkpoints).filter(([name]) => !names.has(name))), exerciseChoices: {}, activeWorkout: null, next: following, bodyweight: "", sessionNote: "" });
@@ -505,27 +516,29 @@ function App({ manager }: { manager: PeerSyncManager }) {
   };
   const resumeWorkout = () => { setFinishing(false); setFinishEndedAt(null); setFinishError(""); };
 
-  const chooseDefaultProject = (projects: AutumnProject[], current: AutumnSettings) => {
+  const refreshAutumnProject = (projects: AutumnProject[], current: AutumnSettings) => {
     const existing = projects.find((project) => project.id === current.projectId);
     if (existing) return {
       ...current,
       projectName: existing.name,
       subprojects: current.subprojects?.map((selected) => existing.subprojects.find(({ id }) => id === selected.id) ?? selected),
     };
-    const gym = projects.find((project) => project.status === "active" && /^Gym\s*-\s*/i.test(project.name)) ?? projects.find((project) => /^Gym\s*-\s*/i.test(project.name));
-    return gym ? { ...current, projectId: gym.id, projectName: gym.name, subprojects: undefined } : current;
+    return clearAutumnProject(current);
   };
   const changeAutumnSettings = (settings: AutumnSettings) => {
     if (settings.token !== autumn.token || settings.baseUrl !== autumn.baseUrl) {
       setAutumnProjects([]);
       setAutumnStatus("");
+      setAutumn(clearAutumnProject(settings));
+      return;
     }
+    if (settings.projectConfirmed !== autumn.projectConfirmed || settings.projectId !== autumn.projectId) setAutumnStatus("");
     setAutumn(settings);
   };
-  const loadProjectsFor = async (settings: AutumnSettings) => { const projects = await listAutumnProjects(settings); setAutumnProjects(projects); setAutumn(chooseDefaultProject(projects, settings)); return projects; };
+  const loadProjectsFor = async (settings: AutumnSettings) => { const projects = await listAutumnProjects(settings); setAutumnProjects(projects); setAutumn(refreshAutumnProject(projects, settings)); return projects; };
   const signIn = async (username: string, password: string) => {
     setAutumnBusy(true);
-    try { const token = await signInToAutumn(autumn, username, password); const connected = { ...autumn, username, token }; changeAutumnSettings(connected); const projects = await loadProjectsFor(connected); setAutumnStatus(`Connected. Loaded ${projects.length} projects.`); }
+    try { const token = await signInToAutumn(autumn, username, password); const connected = clearAutumnProject({ ...autumn, username, token }); changeAutumnSettings(connected); const projects = await loadProjectsFor(connected); setAutumnStatus(`Connected. Loaded ${projects.length} projects.`); }
     catch (error) { setAutumnStatus(`Connection failed: ${error instanceof Error ? error.message : "Unknown error"}`); }
     finally { setAutumnBusy(false); }
   };
@@ -536,9 +549,9 @@ function App({ manager }: { manager: PeerSyncManager }) {
   };
   const testConnection = async () => { setAutumnBusy(true); try { const account = await getAutumnAccount(autumn); setAutumnStatus(`Connected as ${account}.`); } catch (error) { setAutumnStatus(`Connection failed: ${error instanceof Error ? error.message : "Unknown error"}`); } finally { setAutumnBusy(false); } };
   const updateCompleted = (id: string, update: (session: CompletedWorkout) => CompletedWorkout) => setCompleted((current) => current.map((session) => session.id === id ? update(session) : session));
-  const autumnReadyFor = (session: CompletedWorkout) => Boolean(autumn.token && ((session.sync.projectId && session.sync.projectName) || (autumn.projectId && autumn.projectName)));
+  const autumnReadyFor = (session: CompletedWorkout) => canSyncWorkout(autumn, session.sync);
   const syncWorkout = async (session: CompletedWorkout, automatic = false) => {
-    if (!autumnReadyFor(session)) { if (!automatic) { setAutumnStatus("Choose an Autumn connection and gym project before syncing."); setAutumnOpen(true); } return; }
+    if (!autumnReadyFor(session)) { if (!automatic) { setAutumnStatus("Confirm the workout?s Autumn project before syncing."); setAutumnOpen(true); } return; }
     if (autumnInFlight.current.has(session.id)) return;
     const destination = autumnDestination(session.sync.projectId && session.sync.projectName ? session.sync : autumn);
     autumnInFlight.current.add(session.id);
@@ -565,14 +578,14 @@ function App({ manager }: { manager: PeerSyncManager }) {
     const onOnline = () => retryAutumn(Date.now());
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, [autumn.token, autumn.projectId]);
+  }, [autumn.token, autumn.projectId, autumn.projectConfirmed]);
   // Progress-tab weigh-ins (including ones from paired devices) become readings of the
   // gym project's bodyweight number. A run with nothing new makes no requests.
   const syncWeighIns = useEffectEvent(async () => {
     const state = weighInSync.current;
     if (state.running) { state.again = true; return; }
     const body = manager.getSnapshot().bodyProgress;
-    if (!body || !autumn.token || !autumn.projectId || !navigator.onLine) return;
+    if (!body || !confirmedAutumnProject(autumn) || !navigator.onLine) return;
     state.running = true;
     try {
       const { sent } = await syncWeighInsToAutumn({
@@ -593,7 +606,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
     const onOnline = () => void syncWeighIns();
     window.addEventListener("online", onOnline);
     return () => { window.clearTimeout(timer); window.removeEventListener("online", onOnline); };
-  }, [bodyProgress?.weighIns, bodyProgress?.deletions, autumn.token, autumn.projectId, autumn.baseUrl]);
+  }, [bodyProgress?.weighIns, bodyProgress?.deletions, autumn.token, autumn.projectId, autumn.projectConfirmed, autumn.baseUrl]);
 
   const importHistory = (text: string) => {
       const parsed = parseBackupText(text);

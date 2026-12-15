@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyAutumnWorkoutUpdate, autumnBodyweight, buildAutumnSessionPayload, linkedAutumnSessionId, listAutumnProjects, pushWorkoutToAutumn,
-  readAutumnWorkoutUpdate, signInToAutumn,
+  readAutumnWorkoutUpdate, signInToAutumn, canSyncWorkout, clearAutumnProject, confirmedAutumnProject,
 } from "../src/autumn.ts";
 
 const settings = {
@@ -22,6 +22,21 @@ const session = {
   exercises: [{ name: "Barbell curl", priority: "must", sets: [{ load: "20", reps: "12" }] }],
   sync: { status: "unsynced" },
 };
+
+test("legacy settings, drafts and reconnected accounts cannot release queued workouts", () => {
+  const confirmed = { ...settings, projectConfirmed: true, subprojects: [{ id: 2, name: "Weights" }] };
+  const reset = clearAutumnProject(confirmed);
+  assert.equal(reset.projectId, undefined);
+  assert.equal(reset.subprojects, undefined);
+  for (const paused of [settings, { ...settings, projectConfirmed: false }, reset, { ...confirmed, token: "" }]) {
+    assert.equal(confirmedAutumnProject(paused), false);
+    assert.equal(canSyncWorkout(paused, session.sync), false);
+    assert.equal(canSyncWorkout(paused, { ...session.sync, projectId: 67 }), false);
+  }
+  assert.equal(canSyncWorkout(confirmed, session.sync), true);
+  assert.equal(canSyncWorkout(confirmed, { ...session.sync, projectId: 67 }), true);
+  assert.equal(canSyncWorkout(confirmed, { ...session.sync, projectId: 42 }), false);
+});
 
 test("uses the workout UUID and exact local timestamps for idempotent Autumn creation", () => {
   assert.deepEqual(buildAutumnSessionPayload(session, 67), {
