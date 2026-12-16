@@ -74,7 +74,22 @@ try {
   await b.getByText(/Point at the QR shown in Rolling Strength/).waitFor();
   assert.equal(await a.getByTestId('paired-device').count(),0);
   await b.screenshot({path:`outputs/peer-scanner/scanner-${frameWidth}x${frameHeight}.png`});
+  if (process.env.SCANNER_STALL_FIRST) await b.evaluate(() => {
+    // Force the first data channel to have no viable route, but allow signaling.
+    window.syncAttempts = 0;
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      constructor(config) {
+        const stall = config?.iceServers?.length && ++window.syncAttempts === 1;
+        super(stall ? { ...config, iceTransportPolicy:'relay', iceServers:[] } : config);
+      }
+    };
+  });
   await b.evaluate(data=>window.testCameraShow(data),picture);
+  if (process.env.SCANNER_STALL_FIRST) {
+    await a.getByText(/Connection request received/).waitFor();
+    assert.equal(await b.evaluate(()=>window.syncAttempts),1);
+    await until(()=>b.evaluate(()=>window.syncAttempts===2),'retry without rescanning',20000);
+  }
   await until(async()=>await a.getByTestId('paired-device').filter({hasText:'Up to date'}).count()===1 && await b.getByTestId('paired-device').filter({hasText:'Up to date'}).count()===1,'automatic QR pairing and sync');
   assert.equal(await a.getByRole('button',{name:'Approve pairing',exact:true}).count(),0);
   assert.equal(await b.getByRole('region',{name:'Scan a device QR code',exact:true}).count(),0);
