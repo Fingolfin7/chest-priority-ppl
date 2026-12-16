@@ -3618,62 +3618,6 @@ footer {
   gap: 12px;
 }
 
-.progress-journey {
-  padding: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.journey-heading {
-  align-items: center;
-}
-
-.journey-heading h3 {
-  margin: 2px 0 0;
-  font-size: 1.1rem;
-  line-height: 1.3;
-  letter-spacing: -.01em;
-}
-
-.journey-context {
-  margin: 0;
-  color: var(--muted);
-  font-size: .75rem;
-}
-
-.journey-reading {
-  margin: 14px 0 10px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: end;
-}
-
-.journey-reading strong {
-  font-size: 2.1rem;
-  line-height: 1;
-  letter-spacing: -.035em;
-}
-
-.journey-reading strong small {
-  font-size: .86rem;
-}
-
-.journey-reading span,
-.journey-reading p {
-  font-size: .75rem;
-}
-
-.journey-reading p {
-  text-align: right;
-}
-
-.progress-journey + .bodyweight-chart-card {
-  margin-top: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 10px;
-}
-
 .chart-card {
   padding: 13px;
   border-radius: 10px;
@@ -3687,34 +3631,6 @@ footer {
 
 .chart-card-heading p {
   font-size: .75rem;
-}
-
-.journey-trend-heading {
-  margin-bottom: 6px;
-}
-
-.journey-trend-heading h3 {
-  font-size: .96rem;
-}
-
-.body-averages {
-  gap: 8px;
-  margin: 8px 0;
-}
-
-.body-averages > div {
-  padding: 8px 9px;
-  background: var(--soft-2);
-  border-radius: 7px;
-}
-
-.body-averages span,
-.body-averages small {
-  font-size: .75rem;
-}
-
-.body-averages strong {
-  font-size: .8rem;
 }
 
 .trend-chart {
@@ -3813,8 +3729,8 @@ footer {
 
 .progress-link-row {
   width: 100%;
-  min-height: 52px;
-  padding: 8px 1px;
+  min-height: 48px;
+  padding: 4px 1px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3833,7 +3749,8 @@ footer {
 }
 
 .progress-link-row strong {
-  font-size: .8rem;
+  font-size: .88rem;
+  font-weight: 600;
 }
 
 .progress-link-row small {
@@ -3847,7 +3764,7 @@ footer {
 }
 
 .progress-back {
-  min-height: 40px;
+  min-height: 44px;
   justify-self: start;
   padding: 6px 10px;
   cursor: pointer;
@@ -3864,11 +3781,6 @@ footer {
   font-size: 1rem;
 }
 
-.progress-context-grid {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
-  gap: 10px;
-}
-
 .overview-phase h4 {
   margin: 8px 0 2px;
   font-size: .93rem;
@@ -3876,18 +3788,6 @@ footer {
 
 .overview-phase p,
 .overview-phase small {
-  font-size: .75rem;
-}
-
-.overview-phase .phase-progress-stats {
-  gap: 8px;
-}
-
-.phase-progress-stats strong {
-  font-size: 1.2rem;
-}
-
-.phase-progress-stats span {
   font-size: .75rem;
 }
 
@@ -3906,24 +3806,6 @@ footer {
 
 .overview-photo-pair img {
   height: 120px;
-}
-
-.overview-photo-empty {
-  padding: 8px;
-}
-
-.overview-photo-empty svg {
-  height: 65px;
-}
-
-.progress-storage-note {
-  margin: 2px 0 10px;
-  font-size: .75rem;
-}
-
-.lift-analysis {
-  display: grid;
-  gap: 10px;
 }
 
 .empty-progress {
@@ -4377,18 +4259,6 @@ footer {
   }
   .progress-heading h2 {
     font-size: 1.2rem;
-  }
-  .journey-reading strong {
-    font-size: 1.8rem;
-  }
-  .journey-reading {
-    grid-template-columns: 1fr auto;
-  }
-  .progress-context-grid {
-    grid-template-columns: 1fr;
-  }
-  .phase-progress-stats {
-    grid-template-columns: 1fr 1fr;
   }
   .chart-card-heading {
     align-items: stretch;

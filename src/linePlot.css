@@ -1,0 +1,14 @@
+.line-plot { min-width:0; margin-top:8px; overflow:hidden; }
+.line-plot svg { display:block; cursor:pointer; touch-action:pan-y; border-radius:6px; }
+.line-plot svg:focus { outline:none; }
+.line-plot svg:focus-visible { outline:2px solid var(--push); outline-offset:-2px; }
+.line-plot text { fill:var(--muted); font:12px var(--sans); font-variant-numeric:tabular-nums; user-select:none; }
+.line-plot-grid line { stroke:var(--line); }
+.line-plot polyline { fill:none; stroke:var(--trace-0); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.line-plot circle { fill:var(--trace-0); }
+.line-plot circle.selected { fill:var(--surface); stroke:var(--trace-0); stroke-width:2.5; }
+.line-plot-target line { stroke:var(--accent-5); stroke-width:1.5; stroke-dasharray:5 4; }
+.line-plot-star path { fill:var(--accent-5); stroke:var(--surface); stroke-width:1.2; }
+/* A halo in the card colour keeps labels readable where they cross the line. */
+.line-plot-star text,.line-plot-target text { fill:var(--accent-5); font-size:12px; font-weight:700; paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; }
+.line-plot polyline.raw { stroke-width:1.25; opacity:.4; }

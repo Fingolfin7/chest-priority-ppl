@@ -49,9 +49,9 @@ Between those, progress uses an estimated max (Epley, from sets of up to 12 reps
 
 ## Body progress, photos, and programs
 
-The Progress overview connects your goal, weight trend, measurements, photos and training program. Record independent weigh-ins without starting a workout. Each local calendar day contributes one reading; an independent entry takes precedence over workout bodyweight. Seven-day averages count only recorded days.
+The Progress overview connects your goal, weight trend, measurements, photos and training program. **Log weigh-in** records your weight without starting a workout. The chart draws your seven-day average with each day faint behind it; drag along it to read any day. Each local calendar day contributes one reading; an independent entry takes precedence over workout bodyweight. Seven-day averages count only recorded days.
 
-Set a goal weight and optionally select suggested intermediate milestones. First reached and sustained are separate achievements. Sustained means a trailing seven-day average at or above the target with at least three recorded days. Gaps are allowed; missing readings are never invented.
+Set a goal weight and optionally select suggested intermediate milestones. A milestone is marked **Hit** on its first reading and **Held** once your average gets there. Held means a trailing seven-day average at or above the target with at least three recorded days. Gaps are allowed; missing readings are never invented.
 
 The Body overview prompts a photo check-in two weeks after your latest photos, and again when the trend sustains a weight milestone unless a photo already falls in that week. Skip clears a prompt and restarts the schedule. Choose every 1 to 4 weeks, or off, in Photos; the setting stays in this browser like the photos.
 

@@ -132,7 +132,7 @@ try {
  await restored.getByRole('button',{name:'Plan',exact:true}).click();
  await restored.getByRole('heading',{name:'Build toward 70 kg',exact:true}).waitFor();
  await restored.getByRole('button',{name:'Progress',exact:true}).click();
- await restored.getByRole('heading',{name:'70 kg target',exact:true}).waitFor();
+ await restored.getByRole('heading',{name:'Goal 70 kg',exact:true}).waitFor();
  await restored.getByRole('tab',{name:'Photos',exact:true}).click();
  await restored.getByRole('combobox',{name:/Earlier photo/}).waitFor();
  assert.equal(await restored.locator('.photo-card').count(),2);

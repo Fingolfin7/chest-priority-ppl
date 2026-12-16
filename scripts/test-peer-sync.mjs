@@ -73,7 +73,7 @@ try {
   await a.getByRole('button',{name:'Log weigh-in',exact:true}).click();
   await a.getByLabel('Weight (kg)',{exact:true}).fill('67.3');
   await a.getByRole('button',{name:'Save weigh-in',exact:true}).click();
-  await waitFor(()=>b.locator('.body-averages').getByText(/67\.3 kg average/).isVisible(),'independent weigh-in sync');
+  await waitFor(()=>b.locator('.weight-now').getByText(/67\.3/).isVisible(),'independent weigh-in sync');
   await b.getByRole('button',{name:'Add measurements',exact:true}).click();
   await b.getByLabel('Chest (cm)',{exact:true}).fill('96');
   await b.getByRole('button',{name:'Save measurements',exact:true}).click();
@@ -81,12 +81,12 @@ try {
   await a.getByRole('button',{name:'Set a goal',exact:true}).click();
   await a.getByLabel('Goal weight (kg)',{exact:true}).fill('70');
   await a.getByRole('button',{name:'Save goal',exact:true}).click();
-  await b.getByRole('heading',{name:'70 kg target',exact:true}).waitFor();
-  for (const page of [a,b]) await page.getByRole('button',{name:/Weigh-ins and ranges/}).click();
-  await b.getByText('Manage independent weigh-ins (1)',{exact:true}).click();
+  await b.getByRole('heading',{name:'Goal 70 kg',exact:true}).waitFor();
+  for (const page of [a,b]) await page.getByRole('button',{name:/All weigh-ins/}).click();
+  await b.getByText('Logged here (1)',{exact:true}).waitFor();
   await b.locator('.bodyweight-chart-card').getByRole('button',{name:'Delete',exact:true}).click();
   await b.getByRole('button',{name:'Delete entry',exact:true}).click();
-  await waitFor(()=>a.getByText('Manage independent weigh-ins (0)',{exact:true}).isVisible(),'body deletion sync');
+  await waitFor(()=>a.getByText('Logged here (0)',{exact:true}).isVisible(),'body deletion sync');
   console.log('PASS: independent weigh-in, measurement, goal and deletion sync');
   await a.getByRole('button',{name:'Train',exact:true}).click();
   await b.getByRole('button',{name:'Train',exact:true}).click();
