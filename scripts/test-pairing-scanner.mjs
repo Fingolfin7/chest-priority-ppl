@@ -7,6 +7,11 @@ const url=process.env.SYNC_TEST_URL || 'http://127.0.0.1:4174/';
 const [frameWidth,frameHeight]=(process.env.SCANNER_FRAME || '720x1280').split('x').map(Number);
 const top=process.env.SCANNER_QR_TOP==='1';
 await mkdir('outputs/peer-scanner',{recursive:true});
+async function openDevices(page) {
+  const button = page.getByRole('button', {name:'Sync devices',exact:true});
+  if (!await button.isVisible()) await page.locator('.utility-menu > summary').click();
+  await button.click();
+}
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const errors=[];
 async function until(check,label,timeout=40000){const end=Date.now()+timeout;while(Date.now()<end){if(await check())return;await new Promise(r=>setTimeout(r,100));}throw Error(`Timed out: ${label}`);}
@@ -33,7 +38,7 @@ try {
     };
   },{frameWidth,frameHeight,top});
   const a=await aContext.newPage(),b=await bContext.newPage();
-  for(const page of [a,b]){page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.getByRole('button',{name:'Sync devices',exact:true}).click();}
+  for(const page of [a,b]){page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.waitForLoadState("networkidle");await openDevices(page);}
   assert.equal(await b.evaluate(()=>window.testCameraRequests),0);
   await b.evaluate(()=>window.testCameraMode='denied');
   await b.getByRole('button',{name:'Scan QR code',exact:true}).click();
@@ -52,9 +57,13 @@ try {
   await b.getByText(/Center the QR in the frame/).waitFor();
   await b.getByRole('button',{name:'Close device sync',exact:true}).click();
   await until(()=>b.evaluate(()=>window.testCameraStreams.every(s=>s.getTracks().every(t=>t.readyState==='ended'))),'dialog close stops camera');
-  await b.getByRole('button',{name:'Sync devices',exact:true}).click();
+  await openDevices(b);
   await a.getByRole('button',{name:'Show my QR',exact:true}).click();
   const qr=a.getByAltText('QR code for pairing this browser');await qr.waitFor({timeout:30000});
+  await a.getByRole('button',{name:'Sync now',exact:true}).click();
+  await qr.waitFor({state:'detached'});
+  await a.getByRole('button',{name:'Show my QR',exact:true}).click();
+  await qr.waitFor();
   const picture=await qr.getAttribute('src');
   await b.getByRole('button',{name:'Scan QR code',exact:true}).click();
   await b.getByText(/Center the QR in the frame/).waitFor();
@@ -78,7 +87,7 @@ try {
   await b.screenshot({path:'outputs/peer-scanner/linked-320.png'});
   await a.getByRole('button',{name:'Show my QR',exact:true}).click();await qr.waitFor();
   await a.getByRole('button',{name:'Close device sync',exact:true}).click();
-  await a.getByRole('button',{name:'Sync devices',exact:true}).click();
+  await openDevices(a);
   assert.equal(await qr.count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS: 320px layout, closing QR cancels invitation, no runtime errors');

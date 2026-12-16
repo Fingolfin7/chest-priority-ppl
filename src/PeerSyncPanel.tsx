@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { PairingScanner } from "./PairingScanner.tsx";
 import type { PeerSyncManager } from "./peerSyncManager.ts";
@@ -69,10 +70,11 @@ export function PeerSyncPanel({ manager }: { manager: PeerSyncManager }) {
     try { sessionStorage.removeItem(PENDING_INVITE); } catch { /* Invitation expiry still applies. */ }
   };
   return <>
-    <button className={`utility-button peer-sync-button ${needsAttention ? "attention" : ""}`} type="button" aria-label="Sync devices" onClick={() => setOpen(true)}>
+    <button className={`utility-button peer-sync-button ${needsAttention ? "attention" : ""}`} type="button" aria-label="Sync devices" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); setOpen(true); }}>
       Devices{state.conflicts.length > 0 && <b>{state.conflicts.length}</b>}
     </button>
-    <dialog ref={dialog} className="peer-dialog" aria-labelledby="peer-sync-title" onCancel={close} onClose={close}>
+    {/* A pairing link can open this dialog while the More menu is collapsed. */}
+    {createPortal(<dialog ref={dialog} className="peer-dialog" aria-labelledby="peer-sync-title" onCancel={close} onClose={close}>
       <div className={`peer-panel${scanning ? " peer-scanning" : ""}`}>
         <button className="peer-close secondary-action" type="button" aria-label="Close device sync" onClick={close}>Close ×</button>
         {!scanning && <span className="eyebrow">Your browsers, connected</span>}<h2 id="peer-sync-title">{scanning ? "Scan QR code" : "Device sync"}</h2>
@@ -121,6 +123,6 @@ export function PeerSyncPanel({ manager }: { manager: PeerSyncManager }) {
         <details className="peer-details"><summary>How device sync works</summary><p>Only explicitly paired browsers can exchange workout history, active workouts, entered sets, notes, and your next workout. Autumn passwords and API tokens stay in their own browser.</p><p>Connection setup uses PeerJS Cloud and STUN. Workout transfers are encrypted between your browsers. Some restricted or mobile networks cannot establish a direct connection; try opening both pages on the same Wi-Fi.</p><p>Pair each browser with at least one of your devices. Changes can travel through a paired device when they connect at different times. A device cannot receive new data while all browsers with those changes are closed.</p><p>Removing a device stops future sync after the removal reaches each paired browser. It cannot erase copies already received. Export backups remain available under Data.</p><p>If this browser was removed while offline, reset its pairing before adding it again. Workouts are kept.</p><button className="secondary-action" type="button" disabled={busy} onClick={() => { if (window.confirm("Reset this browser's pairing identity? Your workouts stay here, but you will need to pair your devices again.")) void run(() => manager.resetPairing()); }}>Reset browser pairing</button></details>
         </>}
       </div>
-    </dialog>
+    </dialog>, document.body)}
   </>;
 }

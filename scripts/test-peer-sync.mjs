@@ -6,6 +6,11 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const url = process.env.SYNC_TEST_URL || 'http://127.0.0.1:4173/';
 const output = 'outputs/peer-sync';
 await mkdir(output, { recursive: true });
+async function openDevices(page) {
+  const button = page.getByRole('button', {name:'Sync devices',exact:true});
+  if (!await button.isVisible()) await page.locator('.utility-menu > summary').click();
+  await button.click();
+}
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const errors = [];
 const pages = [];
@@ -29,7 +34,7 @@ async function makePage(name, sessions, mobile = false) {
     await page.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((_,reject) => setTimeout(() => reject(new Error('Service worker did not activate within 20 seconds')),20000))]));
     await page.waitForLoadState('networkidle');
   }
-  await page.getByRole('button', {name:'Sync devices',exact:true}).click();
+  await openDevices(page);
   await page.getByLabel('This browser name').fill(name);
   await page.getByRole('button', {name:'Save name',exact:true}).click();
   return page;
@@ -40,7 +45,7 @@ async function waitFor(check, description, timeout=45000) {
   while(Date.now()<until) { if(await check()) return; await new Promise(resolve=>setTimeout(resolve,150)); }
   throw new Error(`Timed out: ${description}`);
 }
-const open = async page => { if (!await page.getByRole('dialog',{name:'Device sync',exact:true}).isVisible()) await page.getByRole('button',{name:'Sync devices',exact:true}).click(); };
+const open = async page => { if (!await page.getByRole('dialog',{name:'Device sync',exact:true}).isVisible()) await openDevices(page); };
 const close = page => page.getByRole('button',{name:'Close device sync',exact:true}).click();
 const current = page => page.getByTestId('paired-device').filter({hasText:'Up to date'}).count();
 try {
@@ -68,15 +73,16 @@ try {
   await a.getByRole('button',{name:'Log weigh-in',exact:true}).click();
   await a.getByLabel('Weight (kg)',{exact:true}).fill('67.3');
   await a.getByRole('button',{name:'Save weigh-in',exact:true}).click();
-  await waitFor(()=>b.getByText('Manage independent weigh-ins (1)',{exact:true}).isVisible(),'independent weigh-in sync');
+  await waitFor(()=>b.locator('.body-averages').getByText(/67\.3 kg average/).isVisible(),'independent weigh-in sync');
   await b.getByRole('button',{name:'Add measurements',exact:true}).click();
   await b.getByLabel('Chest (cm)',{exact:true}).fill('96');
   await b.getByRole('button',{name:'Save measurements',exact:true}).click();
-  await waitFor(()=>a.getByText('Manage measurement entries (1)',{exact:true}).isVisible(),'tape measurement sync');
+  await waitFor(()=>a.locator('.body-overview-measurements strong').filter({hasText:/96\s*cm/}).isVisible(),'tape measurement sync');
   await a.getByRole('button',{name:'Set a goal',exact:true}).click();
   await a.getByLabel('Goal weight (kg)',{exact:true}).fill('70');
   await a.getByRole('button',{name:'Save goal',exact:true}).click();
-  await b.getByRole('heading',{name:'Building toward 70 kg',exact:true}).waitFor();
+  await b.getByRole('heading',{name:'70 kg target',exact:true}).waitFor();
+  for (const page of [a,b]) await page.getByRole('button',{name:/Weigh-ins and ranges/}).click();
   await b.getByText('Manage independent weigh-ins (1)',{exact:true}).click();
   await b.locator('.bodyweight-chart-card').getByRole('button',{name:'Delete',exact:true}).click();
   await b.getByRole('button',{name:'Delete entry',exact:true}).click();
@@ -130,7 +136,7 @@ try {
   const finished=(await state(b)).find(s=>s.note==='Two browsers, one workout');
   assert.equal(finished.bodyweight,'66.2'); assert.equal(finished.exercises[0].sets[0].reps,'10');
   console.log('PASS: exercise checkpoint, finish, bodyweight, note and next workout sync');
-  await b.reload(); await b.getByRole('button',{name:'Sync devices',exact:true}).click(); await open(a);
+  await b.reload(); await openDevices(b); await open(a);
   await waitFor(async()=>await current(a) && await current(b),'reload reconnect');
   assert.equal((await state(b)).length,4);
   await b.screenshot({path:`${output}/mobile-sync.png`});

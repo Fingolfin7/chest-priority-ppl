@@ -350,7 +350,8 @@ export class PeerSyncManager {
   reconnect() {
     this.transport?.stop(); this.transport = undefined;
     this.connected.clear(); this.states.clear(); this.acknowledged.clear();
-    this.refresh({ error: "" });
+    // A new transport cannot authenticate the previous QR code.
+    this.refresh({ error: "", invite: "" });
     if (this.view.enabled) this.startTransport();
     this.schedule();
   }
