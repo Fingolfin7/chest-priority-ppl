@@ -1,6 +1,7 @@
 import * as A from "@automerge/automerge";
 import { createSyncDoc, updateSyncDoc, projectSyncDoc, listSyncConflicts, resolveSyncConflict, validateSyncDoc, migrateExerciseAliases, type SyncSnapshot, type SyncData } from "./peerSyncModel.ts";
 import { createIdentity, type DeviceIdentity } from "./peerSyncCrypto.ts";
+import { allowsPair, pairRemovals, recordRemoval } from "./peerRemovals.ts";
 import { PeerSyncTransport, type PairedDevice } from "./peerSyncTransport.ts";
 import { recoveryJournal, recoverySnapshots, type RecoveryJournal } from "./recoveryJournal.ts";
 
@@ -147,7 +148,7 @@ export class PeerSyncManager {
   subscribe = (listener: () => void) => { this.dataListeners.add(listener); return () => { this.dataListeners.delete(listener); }; };
   subscribeView = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   private refresh(patch: Partial<SyncView> = {}) {
-    this.view = { ...this.view, ...patch, removed: Boolean(this.identity && this.revoked.has(this.identity.id)),
+    this.view = { ...this.view, ...patch, removed: Boolean(this.identity && !(patch.enabled ?? this.view.enabled) && !this.devices.length && this.revoked.has(this.identity.id)),
       devices: this.devices.map((device) => ({ ...device, connected: this.connected.has(device.id), current: this.acknowledged.get(device.id) === heads(this.doc) })),
       conflicts: listSyncConflicts(this.doc) };
     this.listeners.forEach((listener) => listener());
@@ -181,7 +182,8 @@ export class PeerSyncManager {
           this.doc = updateSyncDoc(this.doc, recovery.before, recovery.after);
         }
         this.doc = migrateExerciseAliases(this.doc);
-        this.identity = saved.identity; this.devices = saved.devices; this.revoked = new Set(saved.revoked);
+        this.identity = saved.identity; this.revoked = new Set(saved.revoked);
+        this.devices = saved.devices.filter(device => allowsPair(this.revoked, this.identity.id, device));
         // The one-time pre-sync snapshot moves to its own record and is never rewritten.
         if (stored.legacy?.original) this.pendingOriginal = stored.legacy.original;
         this.view = { ...this.view, name: saved.name, enabled: saved.enabled };
@@ -276,19 +278,16 @@ export class PeerSyncManager {
   private startTransport() {
     if (this.transport || !this.identity || this.view.removed) return;
     const transport = new PeerSyncTransport({
-      identity: this.identity, name: this.view.name, devices: this.devices.filter((device) => !this.revoked.has(device.id)),
+      identity: this.identity, name: this.view.name, devices: this.devices,
+      pairingRemovals: id => pairRemovals(this.revoked, this.identity.id, id),
       onStatus: (status) => { if (this.transport === transport) this.refresh({ status }); },
       onPaired: (device) => {
         if (this.transport !== transport) return;
-        if (this.revoked.has(device.id)) {
-          // An offline browser can miss its removal and still present the old key.
-          // The transport has already consumed the invitation and remembered it.
+        if (!allowsPair(this.revoked, this.identity.id, device)) {
+          // A removal arrived while this invitation was being authenticated.
           transport.disconnect(device.id);
-          transport.setDevices(this.devices.filter(entry => !this.revoked.has(entry.id)));
-          this.refresh({
-            invite: "", status: "Pairing stopped. This browser previously removed the other device.",
-            error: "On the other device, open Devices → How device sync works → Reset browser pairing. This keeps workouts but disconnects its paired browsers. Then scan a fresh code.",
-          });
+          transport.setDevices(this.devices);
+          this.refresh({ invite: "", status: "A device was removed during pairing. Scan a new code to pair again." });
           return;
         }
         this.devices = [...this.devices.filter((entry) => entry.id !== device.id), device];
@@ -296,7 +295,7 @@ export class PeerSyncManager {
       },
       onConnected: (id) => {
         if (this.transport !== transport) return;
-        if (this.revoked.has(id)) { this.transport?.disconnect(id); return; }
+        if (!this.devices.some(device => device.id === id)) { transport.disconnect(id); return; }
         const epoch = (this.epochs.get(id) ?? 0) + 1; this.epochs.set(id, epoch);
         this.connected.add(id); this.states.set(id, A.initSyncState()); this.acknowledged.delete(id); this.refresh();
         void this.sendInitial(id, transport, epoch).catch((error) => { if (this.isConnection(id, transport, epoch)) this.fail(error); });
@@ -327,7 +326,7 @@ export class PeerSyncManager {
   }
   async resetPairing() {
     if (!this.identity || !this.db) throw new Error("Device sync storage is unavailable. Reload and try again.");
-    this.revoked.add(this.identity.id);
+    recordRemoval(this.revoked, this.identity.id);
     await Promise.allSettled([...this.connected].map((peer) => this.sendRevocations(peer)));
     await this.pause();
     this.identity = await createIdentity(); this.devices = [];
@@ -349,10 +348,11 @@ export class PeerSyncManager {
   async join(invite: string) {
     if (!this.view.enabled) await this.enable();
     if (!this.transport) throw new Error("Device connection is unavailable.");
-    await this.transport.joinInvite(invite); this.refresh({ error: "" });
+    await this.transport.joinInvite(invite); this.refresh({ invite: "", error: "" });
   }
   async remove(id: string) {
-    this.revoked.add(id); this.devices = this.devices.filter((device) => device.id !== id); await this.persist();
+    this.cancelInvite();
+    recordRemoval(this.revoked, id); this.devices = this.devices.filter((device) => device.id !== id); await this.persist();
     await Promise.allSettled([...this.connected].map((peer) => this.sendRevocations(peer)));
     this.transport?.disconnect(id); this.transport?.setDevices(this.devices);
     this.connected.delete(id); this.states.delete(id); this.acknowledged.delete(id); this.refresh();
@@ -369,7 +369,7 @@ export class PeerSyncManager {
     return this.transport?.send(id, packet(2, encoder.encode(JSON.stringify([...this.revoked])))) ?? Promise.resolve();
   }
   private isConnection(id: string, transport: PeerSyncTransport, epoch: number) {
-    return this.transport === transport && this.connected.has(id) && this.epochs.get(id) === epoch && !this.revoked.has(id);
+    return this.transport === transport && this.connected.has(id) && this.epochs.get(id) === epoch && this.devices.some(device => device.id === id);
   }
   private async sendInitial(id: string, transport: PeerSyncTransport, epoch: number) {
     await this.durable();
@@ -378,7 +378,7 @@ export class PeerSyncManager {
     if (this.isConnection(id, transport, epoch)) await this.sendSync(id);
   }
   private async sendSync(id: string) {
-    const state = this.states.get(id); if (!state || !this.transport || this.revoked.has(id)) return;
+    const state = this.states.get(id); if (!state || !this.transport || !this.devices.some(device => device.id === id)) return;
     const [nextState, message] = A.generateSyncMessage(this.doc, state); this.states.set(id, nextState);
     if (message) await this.transport.send(id, packet(1, message));
   }
@@ -401,14 +401,13 @@ export class PeerSyncManager {
       if (!Array.isArray(removed) || removed.length > 1000 || removed.some((entry) => typeof entry !== "string" || entry.length > 120)) throw new Error("Invalid device removal message.");
       if (!removed.some((entry: string) => !this.revoked.has(entry))) return;
       removed.forEach((entry: string) => this.revoked.add(entry));
-      this.devices = this.devices.filter((device) => !this.revoked.has(device.id)); await this.persist();
+      this.devices = this.devices.filter(device => allowsPair(this.revoked, this.identity.id, device)); await this.persist();
       if (this.transport !== transport) return;
-      if (this.revoked.has(this.identity.id)) {
+      if (!this.devices.length && this.revoked.has(this.identity.id)) {
         this.transport.stop(); this.transport = undefined; this.connected.clear(); this.states.clear(); this.acknowledged.clear();
         this.refresh({ enabled: false, status: "This browser was removed. Pair it again to resume syncing.", invite: "" }); await this.persist(); return;
       }
       this.transport.setDevices(this.devices);
-      for (const peer of this.connected) if (this.revoked.has(peer)) { this.transport.disconnect(peer); this.connected.delete(peer); this.states.delete(peer); }
       this.refresh(); await Promise.allSettled([...this.connected].map((peer) => this.sendRevocations(peer))); return;
     }
     if (message[0] === 3) {

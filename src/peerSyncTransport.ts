@@ -1,9 +1,11 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
+import { approvedRemovals } from './peerRemovals.ts';
 import { createInvitation, createSecureChannel, decodeBytes, deviceId, encodeBytes, pairingProof, parseInvitation, randomToken, verifyPairingProof, type DeviceIdentity, type PairInvite, type SealedFrame, type SecureChannel } from './peerSyncCrypto.ts';
-export type PairedDevice = { id: string; publicKey: string; name: string; lastSyncedAt?: string };
+export type PairedDevice = { id: string; publicKey: string; name: string; lastSyncedAt?: string; superseded?: string[] };
 export type PeerSyncTransportOptions = {
   identity: DeviceIdentity; name: string; devices: PairedDevice[]; peerOptions?: Partial<PeerOptions>;
   onStatus(status: string): void; onPaired(device: PairedDevice): void;
+  pairingRemovals?(id: string): string[];
   onMessage(peerId: string, message: Uint8Array): void; onConnected(peerId: string): void; onDisconnected(peerId: string): void;
 };
 type Hello = { v: 1; type: 'hello'; publicKey: string; name: string; nonce: string; proof?: string; expiresAt?: number };
@@ -12,6 +14,7 @@ type Connection = {
   connection: DataConnection; outbound: boolean; nonce: string; invite?: PairInvite; localHello?: Hello; remote?: PairedDevice;
   channel?: SecureChannel; authenticated: boolean; approved: boolean; active: boolean; closed: boolean; requested: boolean;
   incoming: Promise<void>; outgoing: Promise<void>; queuedBytes: number; incomingBytes: number; timer: ReturnType<typeof setTimeout>; assembly?: Assembly;
+  startedAt: number;
 };
 const CHUNK_BYTES = 12_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
@@ -29,7 +32,8 @@ export class PeerSyncTransport {
   private connections = new Map<string, Connection>();
   private invite?: PairInvite;
   private pendingInviteId?: string;
-  private joiningId?: string;
+  private joining?: PairInvite;
+  private joinGeneration = 0;
   private retry?: ReturnType<typeof setInterval>;
   private running = false;
   private blocked = false;
@@ -41,6 +45,7 @@ export class PeerSyncTransport {
     if (this.running) return;
     this.running = true;
     this.blocked = false;
+    this.retry = setInterval(() => this.reconnect(), 10_000);
     this.options.onStatus('Connecting to the pairing service…');
     try {
       this.peer = new Peer(this.options.identity.id, {
@@ -53,12 +58,11 @@ export class PeerSyncTransport {
       this.peer.on('error', error => {
         if (error.type === 'unavailable-id') {
           this.blocked = true;
-          this.options.onStatus('Sync is already open in another tab of this browser. Close that tab and retry.');
+          this.options.onStatus('Sync is open in another tab. Close that tab and this one will retry automatically.');
         } else if (error.type === 'peer-unavailable') {
           this.options.onStatus('Waiting for the other browser. Keep both pages open; some networks block direct connections.');
         } else this.options.onStatus(`Sync connection: ${errorText(error)}`);
       });
-      this.retry = setInterval(() => this.reconnect(), 10_000);
     } catch (error) { this.options.onStatus(errorText(error)); }
   }
   stop(): void {
@@ -66,6 +70,7 @@ export class PeerSyncTransport {
     if (this.retry) clearInterval(this.retry);
     this.retry = undefined;
     this.invite = undefined;
+    this.cancelJoin();
     this.pendingInviteId = undefined;
     for (const state of [...this.connections.values()]) this.close(state);
     this.peer?.destroy(); this.peer = undefined;
@@ -77,11 +82,36 @@ export class PeerSyncTransport {
     }
   }
   reconnect(): void {
-    if (!this.running || this.blocked || !this.peer || this.peer.destroyed) return;
+    if (!this.running) return;
+    if (this.joining && this.joining.expiresAt <= Date.now()) {
+      this.cancelJoin();
+      this.options.onStatus('The invitation expired. Scan a new code.');
+    }
+    // PeerJS cannot reconnect a destroyed signaling client (e.g. after
+    // starting offline). Re-register the same identity without resetting it.
+    if (!this.peer || this.peer.destroyed) {
+      clearInterval(this.retry);
+      for (const state of [...this.connections.values()]) this.close(state);
+      this.running = false;
+      this.start();
+      return;
+    }
+    if (this.blocked) return;
     if (this.peer.disconnected) { try { this.peer.reconnect(); } catch { /* Next retry can reconnect. */ } return; }
     if (!this.peer.open) return;
+    // On simultaneous reload one browser can offer before the other registers.
+    // PeerJS leaves that offer pending. Release it without disturbing a route
+    // that's already negotiating with a real answer.
+    for (const state of this.connections.values()) {
+      if (state.outbound && !state.active && !state.connection.open && !state.connection.peerConnection?.remoteDescription
+        && Date.now() - state.startedAt >= 9_000) this.close(state);
+    }
+    if (this.joining && !this.connections.has(this.joining.id)) {
+      this.options.onStatus('Linking securely with your other browser…');
+      this.connect(this.joining.id, this.joining);
+    }
     for (const device of this.devices.values()) {
-      if (device.id !== this.joiningId && this.options.identity.id < device.id && !this.connections.has(device.id)) this.connect(device.id);
+      if (device.id !== this.joining?.id && this.options.identity.id < device.id && !this.connections.has(device.id)) this.connect(device.id);
     }
   }
   disconnect(id: string): void { const state = this.connections.get(id); if (state) this.close(state); }
@@ -94,6 +124,7 @@ export class PeerSyncTransport {
   // The one-use secret in a fresh invitation authenticates the joining browser,
   // so a matching, unexpired invitation links without a separate approval step.
   async createInvite(): Promise<string> {
+    this.cancelJoin();
     await this.ready();
     if (this.pendingInviteId) this.disconnect(this.pendingInviteId);
     const encoded = createInvitation(this.options.identity);
@@ -102,20 +133,29 @@ export class PeerSyncTransport {
     return encoded;
   }
   cancelInvite(): void {
+    this.cancelJoin();
     this.invite = undefined; this.pendingInviteId = undefined;
     for (const state of [...this.connections.values()]) if (state.invite && !state.outbound && !state.approved) this.close(state);
   }
+  private cancelJoin(): void {
+    this.joinGeneration++;
+    const joining = this.joining;
+    this.joining = undefined;
+    if (joining && this.connections.get(joining.id)?.invite === joining) this.disconnect(joining.id);
+  }
   async joinInvite(input: string): Promise<void> {
+    const generation = this.joinGeneration;
     const invite = await parseInvitation(input);
+    if (generation !== this.joinGeneration) return;
     if (invite.id === this.options.identity.id) throw new Error('Open this invitation in your other browser.');
     // Resuming a paused browser can start an ordinary reconnect before the
     // invitation is sent. That connection would occupy the other end's slot.
-    this.joiningId = invite.id;
-    try { await this.ready(); } finally { this.joiningId = undefined; }
-    if (invite.expiresAt <= Date.now()) throw new Error('This invitation has expired. Create a new one.');
+    this.cancelInvite();
+    this.joining = invite;
     this.disconnect(invite.id);
-    this.connect(invite.id, invite);
-    this.options.onStatus('Linking securely with your other browser…');
+    this.start();
+    if (this.peer?.open) this.reconnect();
+    else this.options.onStatus('Waiting for the pairing service. The scanned code will retry while valid.');
   }
   private async approve(state: Connection): Promise<void> {
     if (state.closed || !state.requested || !state.authenticated || !state.remote || !state.invite || this.invite !== state.invite || state.invite.expiresAt <= Date.now()) throw new Error('This pairing request has expired. Create a new invitation.');
@@ -141,20 +181,30 @@ export class PeerSyncTransport {
   }
   private connect(id: string, invite?: PairInvite): void {
     if (!this.peer?.open || this.connections.has(id) || this.connections.size >= MAX_CONNECTIONS) return;
-    const connection = this.peer.connect(id, { reliable: true, serialization: 'raw', label: 'rolling-ppl-sync-v1' });
+    const connection = this.peer.connect(id, { reliable: true, serialization: 'raw', label: 'rolling-ppl-sync-v1', metadata: invite ? { pairing: true } : undefined });
     this.attach(connection, true, invite);
   }
   private acceptConnection(connection: DataConnection): void {
-    if (!this.running || connection.label !== 'rolling-ppl-sync-v1' || this.connections.has(connection.peer) || this.connections.size >= MAX_CONNECTIONS || (!this.devices.has(connection.peer) && (!this.invite || this.invite.expiresAt <= Date.now()))) {
+    const previous = this.connections.get(connection.peer);
+    // Prefer a new pairing offer over a half-open reconnect. Metadata only
+    // schedules attempts. The secret and encrypted handshake still authorize it.
+    if (this.running && this.invite && this.invite.expiresAt > Date.now() && previous && !previous.active
+      && !previous.authenticated && connection.label === 'rolling-ppl-sync-v1' && connection.metadata?.pairing === true) this.close(previous);
+    if (!this.running || connection.label !== 'rolling-ppl-sync-v1' || this.joining?.id === connection.peer || this.connections.has(connection.peer) || this.connections.size >= MAX_CONNECTIONS || (!this.devices.has(connection.peer) && (!this.invite || this.invite.expiresAt <= Date.now()))) {
       connection.close(); return;
     }
     this.attach(connection, false);
   }
   private attach(connection: DataConnection, outbound: boolean, invite?: PairInvite): void {
     const state: Connection = {
-      connection, outbound, invite, nonce: randomToken(), authenticated: false, approved: false, active: false, closed: false, requested: false,
+      connection, outbound, invite, startedAt: Date.now(), nonce: randomToken(), authenticated: false, approved: false, active: false, closed: false, requested: false,
       incoming: Promise.resolve(), outgoing: Promise.resolve(), queuedBytes: 0, incomingBytes: 0,
-      timer: setTimeout(() => { this.options.onStatus('Connection timed out. Keep both pages open and try the same Wi-Fi if this network blocks direct connections.'); this.close(state); }, 30_000),
+      timer: setTimeout(() => {
+        this.options.onStatus(state.outbound && state.invite && state.invite === this.joining
+          ? 'Connection interrupted. Retrying automatically while the code is valid.'
+          : 'Connection timed out. Keep both pages open and try the same Wi-Fi if this network blocks direct connections.');
+        this.close(state);
+      }, 30_000),
     };
     this.connections.set(connection.peer, state);
     connection.on('open', () => {
@@ -164,7 +214,11 @@ export class PeerSyncTransport {
       if (state.closed) return;
       if (typeof data !== 'string' || data.length > MAX_WIRE_BYTES || state.incomingBytes + data.length > MAX_MESSAGE_BYTES * 2) { this.fail(state, new Error('Invalid or oversized sync frame.')); return; }
       state.incomingBytes += data.length;
-      state.incoming = state.incoming.then(async () => { if (!state.closed) await this.receive(state, data); }).catch(error => this.fail(state, error)).finally(() => { state.incomingBytes -= data.length; });
+      state.incoming = state.incoming.then(async () => { if (!state.closed) await this.receive(state, data); }).catch(error => {
+        // Protocol and authentication failures require a new invitation.
+        if (!state.closed && state.outbound && state.invite === this.joining) this.joining = undefined;
+        this.fail(state, error);
+      }).finally(() => { state.incomingBytes -= data.length; });
     });
     connection.on('close', () => this.close(state));
     connection.on('error', error => this.fail(state, error));
@@ -188,11 +242,13 @@ export class PeerSyncTransport {
     if (!payload || typeof payload !== 'object' || !('kind' in payload)) throw new Error('Invalid sync message.');
     if (payload.kind === 'auth') {
       if (state.authenticated) throw new Error('Repeated authentication message.');
-      state.authenticated = true;
-      if (state.invite && !state.approved) {
-        clearTimeout(state.timer);
-        state.timer = setTimeout(() => { this.options.onStatus('Pairing request expired. Create a new invitation.'); this.close(state); }, Math.max(1, state.invite.expiresAt - Date.now()));
+      if (state.invite && state.remote) {
+        const ours = state.remote.superseded ?? [];
+        if (ours.length && !('removals' in payload)) throw new Error('Update the other browser and scan a fresh code to restore this pairing.');
+        state.remote.superseded = approvedRemovals(this.options.identity.id, state.remote.id, ours,
+          'removals' in payload ? payload.removals : []);
       }
+      state.authenticated = true;
       if (state.invite && !state.outbound && !state.approved) {
         if (!state.remote || state.invite !== this.invite || state.invite.expiresAt <= Date.now()) throw new Error('Pairing invitation expired.');
         state.requested = true;
@@ -203,6 +259,7 @@ export class PeerSyncTransport {
     if (payload.kind === 'approved') {
       if (!state.outbound || !state.invite || !state.authenticated || state.approved || !state.remote || state.invite.expiresAt <= Date.now()) throw new Error('Unexpected pairing approval.');
       state.approved = true;
+      if (this.joining === state.invite) this.joining = undefined;
       this.remember(state.remote);
       this.activate(state);
       return;
@@ -239,7 +296,10 @@ export class PeerSyncTransport {
     }
     state.channel = await createSecureChannel(this.options.identity, hello.publicKey, state.nonce, hello.nonce);
     if (state.closed) return;
-    await this.control(state, { kind: 'auth' });
+    if (state.invite) {
+      state.remote.superseded = this.options.pairingRemovals?.(id) ?? [];
+      await this.control(state, { kind: 'auth', removals: state.remote.superseded });
+    } else await this.control(state, { kind: 'auth' });
   }
   private chunk(state: Connection, payload: object): void {
     const frame = payload as Record<string, unknown>;

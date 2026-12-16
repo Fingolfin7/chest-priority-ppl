@@ -42,16 +42,41 @@ test('resuming sync to scan a known browser sends only the invitation connection
   t.after(() => transport.stop());
   transport.setDevices([{ id: remote.id, publicKey: remote.publicKey, name: 'Laptop' }]);
   const attempts = [];
-  transport.connect = (id, invite) => attempts.push({ id, invited: Boolean(invite) });
-  transport.ready = async () => {
-    transport.running = true;
-    transport.peer = { open: true, destroy() {} };
-    transport.reconnect();
-  };
+  transport.running = true;
+  transport.peer = { open: false, destroy() {}, connect(id, options) {
+    attempts.push({ id, invited: Boolean(options.metadata?.pairing) });
+    const connection = new MemoryConnection(id);
+    connection.other = { open:false };
+    return connection;
+  }};
   await transport.joinInvite(createInvitation(remote));
-  assert.deepEqual(attempts, [{ id: remote.id, invited: true }]);
+  assert.equal(attempts.length, 0);
+  transport.peer.open = true;
   transport.reconnect();
-  assert.equal(attempts.length, 2, 'normal reconnect is available again after joining');
+  transport.reconnect();
+  assert.deepEqual(attempts, [{ id: remote.id, invited: true }]);
+  const pending = transport.connections.get(remote.id);
+  pending.startedAt -= 10_000;
+  pending.connection.open = false;
+  pending.connection.peerConnection = { remoteDescription: { type:'answer' } };
+  transport.reconnect();
+  assert.equal(attempts.length, 1, 'a route with an answer is still negotiating');
+  pending.connection.peerConnection.remoteDescription = null;
+  transport.reconnect();
+  assert.deepEqual(attempts[1], { id: remote.id, invited: true }, 'an unanswered offer retries the same valid scan');
+  transport.cancelInvite();
+  transport.reconnect();
+  assert.deepEqual(attempts[2], { id: remote.id, invited: false }, 'cancellation restores ordinary reconnect');
+});
+
+test('stopping sync during invitation validation cannot restart a paused transport', async () => {
+  const [a, b] = await Promise.all([createIdentity(), createIdentity()]);
+  const { transport } = fixture(a);
+  const joining = transport.joinInvite(createInvitation(b));
+  transport.stop();
+  await joining;
+  assert.equal(transport.running, false);
+  assert.equal(transport.joining, undefined);
 });
 
 test('transport pairs from an invitation, chunks transfers and disconnects removed peers', async t => {

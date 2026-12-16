@@ -74,7 +74,20 @@ try {
   await b.getByText(/Point at the QR shown in Rolling Strength/).waitFor();
   assert.equal(await a.getByTestId('paired-device').count(),0);
   await b.screenshot({path:`outputs/peer-scanner/scanner-${frameWidth}x${frameHeight}.png`});
+  if (process.env.SCANNER_STALL_FIRST) await b.evaluate(() => {
+    // The first offer reaches the laptop but has no usable network route.
+    window.syncAttempts = 0;
+    window.RTCPeerConnection = class extends RTCPeerConnection {
+      constructor(config) {
+        const stall = config?.iceServers?.length && ++window.syncAttempts === 1;
+        super(stall ? { ...config, iceTransportPolicy:'relay', iceServers:[] } : config);
+      }
+    };
+  });
   await b.evaluate(data=>window.testCameraShow(data),picture);
+  if (process.env.SCANNER_STALL_FIRST) {
+    await until(()=>b.evaluate(()=>window.syncAttempts>=2),'retry without rescanning',60000);
+  }
   await until(async()=>await a.getByTestId('paired-device').filter({hasText:'Up to date'}).count()===1 && await b.getByTestId('paired-device').filter({hasText:'Up to date'}).count()===1,'automatic QR pairing and sync');
   assert.equal(await a.getByRole('button',{name:'Approve pairing',exact:true}).count(),0);
   assert.equal(await b.getByRole('region',{name:'Scan a device QR code',exact:true}).count(),0);
@@ -104,17 +117,34 @@ try {
     await b.getByText(/Center the QR in the frame/).waitFor();
     await b.evaluate(data=>window.testCameraShow(data),await qr.getAttribute('src'));
   };
-  await scanFreshCode();
-  await a.getByText(/On the other device, open Devices/).waitFor();
-  assert.equal(await a.getByTestId('paired-device').count(),0);
-  assert.equal(await qr.count(),0);
   b.on('dialog', dialog => dialog.accept());
-  await b.getByText('How device sync works',{exact:true}).click();
-  await b.getByRole('button',{name:'Reset browser pairing'}).click();
-  await b.getByText(/Pairing reset/).waitFor();
+  const checkLinked = async () => {
+    for (const page of [a,b]) {
+      await page.getByTestId('paired-device').getByText('Up to date').waitFor({timeout:55000});
+      assert.equal(await page.getByTestId('paired-device').count(),1);
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('rolling-ppl-next-workout-v1'))),'legs');
+    }
+    assert.equal(await qr.count(),0);
+  };
   await scanFreshCode();
-  for (const page of [a,b]) await page.getByTestId('paired-device').getByText('Up to date').waitFor();
+  await checkLinked();
+  await Promise.all([a,b].map(async page => { await page.reload(); await openDevices(page); }));
+  await checkLinked();
+  console.log('PASS: one scan repairs offline removal and survives reload on both sides');
+  // Both browsers forget one another without seeing the other removal.
+  await a.getByRole('button',{name:'Pause sync',exact:true}).click();
+  await b.getByTestId('paired-device').getByText('Not connected').waitFor();
+  for (const page of [a,b]) {
+    await page.getByRole('button',{name:'Remove device'}).click();
+    await page.getByTestId('paired-device').waitFor({state:'detached'});
+  }
+  await scanFreshCode();
+  await checkLinked();
+  console.log('PASS: mutual offline removals recover with one fresh scan and no reset');
+  await a.getByRole('button',{name:'Remove device'}).click();
+  await b.getByTestId('peer-sync-status').getByText(/was removed/).waitFor();
+  for (const page of [a,b]) await page.getByTestId('paired-device').waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
-  console.log('PASS: offline removal blocks the old key, explains recovery and allows fresh pairing');
+  console.log('PASS: a later removal still disconnects the repaired pair');
 } catch(error){for(let i=0;i<contexts.length;i++)for(const p of contexts[i].pages()){await p.screenshot({path:`outputs/peer-scanner/failure-${i}.png`}).catch(()=>{});console.error((await p.locator('body').innerText()).slice(0,1500));}throw error;}
 finally{await browser.close();}
