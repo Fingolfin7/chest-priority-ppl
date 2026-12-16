@@ -434,7 +434,7 @@ export function PhotoProgress() {
       <small>Imports are copied here; originals stay in your gallery. Camera captures are not added to your gallery.</small>
       <div className="photo-check-in-schedule">
         <label>Check-in reminders<select value={checkIns.intervalDays} onChange={(event) => setCheckIns({ ...checkIns, intervalDays: Number(event.target.value) })}><option value={7}>Every week</option><option value={14}>Every 2 weeks</option><option value={21}>Every 3 weeks</option><option value={28}>Every 4 weeks</option><option value={0}>Off</option></select></label>
-        <small>{!checkIns.intervalDays ? "Body won't remind you about photos." : nextCheckIn ? `Next check-in due ${displayDate(nextCheckIn)}. Sustained weight milestones add one, too.` : "Reminders start after your first photos. Sustained weight milestones add a check-in, too."}</small>
+        <small>{!checkIns.intervalDays ? "Body won't remind you about photos." : nextCheckIn ? `Next check-in due ${displayDate(nextCheckIn)}. Holding a weight milestone adds one, too.` : "Reminders start after your first photos. Holding a weight milestone adds a check-in, too."}</small>
       </div>
     </fieldset>
 

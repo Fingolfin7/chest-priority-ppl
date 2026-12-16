@@ -1,0 +1,46 @@
+/* Past sessions: one tappable row per workout, and a compact set grid to edit one. */
+.session-history { margin:14px 0 28px; max-width:760px; }
+.session-history>h2 { margin:.25rem 0 1rem; font-size:1.65rem; line-height:1.2; letter-spacing:-.035em; }
+.past-session-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; }
+.session-history>p[role=status] { margin:.5rem 0; color:var(--muted); font-size:.85rem; }
+.session-history>p[role=status]:empty { display:none; }
+.session-list { margin-bottom:12px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.past-session + .past-session { border-top:1px solid var(--line); }
+.past-session>summary { display:flex; align-items:center; gap:10px; min-height:60px; padding:8px 14px; cursor:pointer; list-style:none; }
+.past-session>summary::-webkit-details-marker { display:none; }
+.past-session>summary::before { content:""; flex:none; width:8px; height:8px; background:var(--workout-accent,var(--push)); border-radius:50%; }
+.past-session>summary::after { content:"+"; flex:none; color:var(--muted); font-size:1.1rem; }
+.past-session[open]>summary::after { content:"−"; }
+.past-session>summary:focus-visible { outline:2px solid var(--push); outline-offset:-2px; border-radius:12px; }
+.past-session>summary>span { display:grid; flex:1; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; min-width:0; }
+.past-session>summary strong { overflow-wrap:anywhere; font-size:.95rem; text-transform:capitalize; }
+.past-session>summary time { color:var(--muted); font-size:.85rem; }
+.past-session>summary small { grid-column:1/-1; overflow:hidden; color:var(--muted); font-size:.8rem; text-overflow:ellipsis; white-space:nowrap; }
+.past-session-body { padding:0 14px 12px 32px; font-size:.85rem; }
+.past-session-body p { margin:0 0 6px; color:var(--muted); line-height:1.5; }
+.past-session-body ul { margin:0 0 8px; padding:0; list-style:none; }
+.past-session-body li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; padding:6px 0; border-top:1px solid var(--quiet-line); }
+.past-session-body li strong { font-weight:600; font-variant-numeric:tabular-nums; }
+.session-history .session-note { color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+.session-editor { display:grid; gap:14px; }
+.session-editor h3 { margin:0; font-size:1.05rem; }
+.session-editor label { display:grid; gap:.35rem; min-width:0; font-size:.82rem; font-weight:600; }
+.session-editor :is(input,textarea,select) { width:100%; min-width:0; min-height:44px; padding:.5rem .6rem; color:var(--ink); background:var(--input); border:1px solid var(--input-line); border-radius:7px; font:400 1rem/1.4 var(--sans); }
+.session-editor fieldset { min-width:0; margin:0; padding:12px 12px 4px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.session-editor legend { float:left; width:100%; margin-bottom:6px; padding:0; font-size:.95rem; font-weight:650; }
+.session-set { clear:both; display:grid; grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) 44px; align-items:center; gap:8px; margin-bottom:6px; text-align:center; font-variant-numeric:tabular-nums; }
+.session-set>span { color:var(--muted); font-size:.85rem; }
+.session-set-labels { margin-bottom:4px; }
+.session-set-labels>span { font-size:.75rem; }
+.session-set input { text-align:center; appearance:textfield; }
+.session-set input::-webkit-inner-spin-button { appearance:none; margin:0; }
+.session-set button { height:44px; padding:0; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:7px; font-size:1.3rem; }
+.session-set button:hover { color:var(--danger); }
+.session-exercise-actions { display:flex; justify-content:space-between; }
+.session-more { background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.session-more>summary { min-height:56px; padding:8px 12px; cursor:pointer; font-size:.9rem; font-weight:600; }
+.session-more>summary>span { display:inline-grid; vertical-align:middle; }
+.session-more small { color:var(--muted); font-size:.8rem; font-weight:400; }
+.session-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:4px 12px 12px; }
+.session-fields label:last-child { grid-column:1/-1; }
+@media (max-width:420px) { .session-fields { grid-template-columns:1fr; } }

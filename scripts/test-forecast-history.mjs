@@ -70,7 +70,7 @@ async function newPage(viewport) {
 
 async function openComparison(page) {
   const outlook = page.locator('.progress-outlook');
-  await outlook.locator(':scope > summary').click();
+  await page.getByRole('button', { name: /Short-term outlook/ }).click();
   await outlook.locator('.outlook-compare select').waitFor();
   return outlook;
 }

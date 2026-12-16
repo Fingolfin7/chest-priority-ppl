@@ -93,9 +93,9 @@ try {
   await click("Plan");
   assert.deepEqual(await saved(), before);
   await click("Progress");
-  await page.locator(".phase-progress-stats").getByText("33", {exact:true}).waitFor();
+  await page.locator(".overview-phase").getByText(/^33 workouts,/).waitFor();
   await page.getByLabel("Explore a program").selectOption("home");
-  await page.locator(".phase-progress-stats").getByText("1", {exact:true}).waitFor();
+  await page.locator(".overview-phase").getByText(/^1 workout,/).waitFor();
   await click("Plan");
   await click("New program");
   await page.getByRole("button", {name:/5 days/}).click();

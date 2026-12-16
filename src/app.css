@@ -1938,45 +1938,6 @@ footer p {
   min-height: 44px;
 }
 
-.session-history h2 {
-  font-size: 1.35rem;
-}
-
-.past-session,
-.session-editor {
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-
-.past-session-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.past-session h3 {
-  margin: 0;
-  text-transform: capitalize;
-}
-
-.past-session p,
-.session-editor p {
-  color: var(--muted);
-}
-
-.past-session summary {
-  cursor: pointer;
-}
-
-.past-session li {
-  margin: .5rem 0;
-}
-
-.session-note {
-  white-space: pre-wrap;
-}
-
 .autumn-session-action {
   display: flex;
   flex-wrap: wrap;
@@ -2048,81 +2009,9 @@ footer p {
   background: var(--input);
 }
 
-.session-editor {
-  display: grid;
-  gap: 1rem;
-}
-
-.session-editor label {
-  display: grid;
-  gap: .4rem;
-  min-width: 0;
-  font-size: .8rem;
-}
-
-.session-editor input,
-.session-editor textarea,
-.session-editor select {
-  width: 100%;
-  min-width: 0;
-  padding: .65rem;
-  border: 1px solid var(--input-line);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--input);
-  font: inherit;
-}
-
-.session-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 1rem;
-}
-
-.session-editor fieldset {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 1rem;
-}
-
-.session-editor legend {
-  font-weight: 700;
-  padding: 0 .3rem;
-}
-
-.session-set {
-  display: grid;
-  grid-template-columns: 3rem 1fr 1fr auto;
-  align-items: center;
-  gap: .75rem;
-  margin-bottom: .8rem;
-}
-
-.session-set>span {
-  font-size: .8rem;
-}
-
 @media (max-width:600px) {
   .autumn-change-values {
     grid-template-columns: 1fr;
-  }
-  .session-fields {
-    grid-template-columns: 1fr;
-  }
-  .session-set {
-    grid-template-columns: 2.5rem 1fr 1fr;
-    gap: .5rem;
-  }
-  .session-set>button {
-    grid-column: 2 / 4;
-    justify-self: end;
-  }
-  .past-session-heading {
-    align-items: flex-start;
-  }
-  .session-editor {
-    padding: .8rem;
   }
 }
 
@@ -2385,6 +2274,9 @@ footer p {
 }
 
 .trend-data summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
   cursor: pointer;
   color: var(--ink);
   min-height: 32px;
@@ -2953,18 +2845,6 @@ footer {
   color: var(--danger);
 }
 
-.past-session-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.past-session .danger-action {
-  min-height: 44px;
-}
-
 .install-button {
   color: var(--action-ink);
   background: var(--push);
@@ -3288,6 +3168,7 @@ footer {
 }
 
 .checklist-chevron {
+  grid-column: -2 / -1;
   color: var(--muted);
   font-size: 1.1rem;
   text-align: center;
@@ -3958,32 +3839,6 @@ footer {
   min-width: 54px;
 }
 
-.session-history {
-  margin: 12px 0 28px;
-}
-
-.past-session,
-.session-editor {
-  margin: 6px 0;
-  padding: 11px;
-  border-radius: 9px;
-}
-
-.past-session h3 {
-  font-size: .9rem;
-}
-
-.past-session p,
-.session-editor p {
-  font-size: .76rem;
-}
-
-.past-session summary {
-  min-height: 40px;
-  padding: 7px 0;
-  font-size: .76rem;
-}
-
 .plan-panel {
   margin: 14px 0 32px;
 }
@@ -4432,26 +4287,16 @@ footer {
 }
 
 /* One page-title style for every top-level tab (Food and Plan already use it). */
-.progress-heading h2,
-.session-history > h2 {
+.progress-heading h2 {
   margin: .25rem 0 0;
   font-size: 1.65rem;
   line-height: 1.2;
   letter-spacing: -.035em;
 }
 
-.session-history > h2 {
-  margin-bottom: 1rem;
-}
-
 /* Same distance from the header to the page title on every tab. */
-.plan-panel,
-.session-history {
+.plan-panel {
   margin-top: 14px;
-}
-
-.session-history {
-  display: flow-root;
 }
 
 .progress {

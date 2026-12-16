@@ -49,6 +49,11 @@ function SupplementEditor({ supplements, onSave, onClose }: { supplements: Suppl
   </div>;
 }
 
+// "9–15 Dec", or "30 Nov – 6 Dec" across months.
+const weekRange = (start: string, end: string) => start.slice(0, 7) === end.slice(0, 7)
+  ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" }).formatRange(new Date(`${start}T12:00:00`), new Date(`${end}T12:00:00`))
+  : `${shortDate(start)} – ${shortDate(end)}`;
+
 function FoodAndWeight({ nutrition, readings, today }: { nutrition: NutritionData | undefined; readings: Array<{ date: string; value: number }>; today: string }) {
   const weeks = useMemo(() => weeklyIntake(nutrition, readings, today), [nutrition, readings, today]);
   const groups = intakeByTrend(weeks);
@@ -60,11 +65,11 @@ function FoodAndWeight({ nutrition, readings, today }: { nutrition: NutritionDat
       ? <div className="intake-trends">{groups.map((group) => <article key={group.trend} data-trend={group.trend}><span>{trendLabel[group.trend]}</span><strong>{one(group.meals)} meals · {one(group.snacks)} snacks · {one(group.shakes)} shakes</strong><p>a day, across {group.weeks} weeks</p></article>)}</div>
       : <p className="nutrition-hint">Once there are two comparable weeks, this shows what a typical day looked like in weeks you gained, held steady or lost. A week counts when it has at least 4 logged days and 3 weigh-ins, plus 3 weigh-ins the week before.</p>}
     {shown.length > 0 && <div className="food-weight-table" role="table" aria-label="Weekly food and weight">
-      <div role="row" className="food-weight-row head"><span role="columnheader">Week</span><span role="columnheader">Logged</span><span role="columnheader">Meals</span><span role="columnheader">Snacks</span><span role="columnheader">Shakes</span><span role="columnheader">Weight</span></div>
+      <div role="row" className="food-weight-row head"><span role="columnheader">Week</span><span role="columnheader">Days</span><span role="columnheader">Meals</span><span role="columnheader">Snacks</span><span role="columnheader">Shakes</span><span role="columnheader">Weight</span></div>
       {shown.map((week) => <div role="row" className="food-weight-row" key={week.end} data-trend={week.trend ?? undefined}>
-        <span role="cell">{shortDate(week.start)} – {shortDate(week.end)}</span><span role="cell">{week.loggedDays}/7</span>
+        <span role="cell">{weekRange(week.start, week.end)}</span><span role="cell">{week.loggedDays}/7</span>
         <span role="cell">{one(week.meals)}</span><span role="cell">{one(week.snacks)}</span><span role="cell">{one(week.shakes)}</span>
-        <span role="cell">{week.change !== null ? kg(week.change) : week.weight !== null ? "First week" : "–"}</span>
+        <span role="cell">{week.change !== null ? kg(week.change) : "–"}</span>
       </div>)}
     </div>}
     <p className="nutrition-footnote">Averages use logged days only. Weight change compares each week&apos;s average with the week before; within ±0.2 kg counts as steady.</p>
@@ -176,6 +181,7 @@ export function Nutrition({ nutrition, sessions, body, onChange }: { nutrition: 
       <p>Forgot to tap? Fill in the day later, or go back to a previous day with the arrows.</p>
     </details>
     {error && <p className="nutrition-error" role="alert">{error}</p>}
+    <div className="nutrition-columns"><div>
     <section className="nutrition-panel" aria-labelledby="supplements-title">
       <div className="nutrition-panel-heading"><h3 id="supplements-title">Supplements</h3>{!editing && <button className="text-action" type="button" onClick={() => setEditing(true)}>{supplements.length ? "Edit list" : "Set up"}</button>}</div>
       {editing ? <SupplementEditor supplements={supplements} onSave={(next) => update((previous) => saveSupplements(previous, next))} onClose={() => setEditing(false)} />
@@ -198,7 +204,9 @@ export function Nutrition({ nutrition, sessions, body, onChange }: { nutrition: 
       <p className="nutrition-week-legend" aria-hidden="true">Meals, with snacks · shakes below</p>
       {summary.loggedDays > 0 && <p className="nutrition-averages">On logged days: <b>{one(summary.meals)}</b> meals, <b>{one(summary.snacks)}</b> snacks, <b>{one(summary.shakes)}</b> shakes{summary.supplementRate !== null && <>, <b>{Math.round(summary.supplementRate * 100)}%</b> of supplements</>}.</p>}
     </section>
+    </div><div>
     <NightWeight key={date} body={body} readings={readings} date={date} today={today} />
     <FoodAndWeight nutrition={nutrition} readings={readings} today={today} />
+    </div></div>
   </section>;
 }

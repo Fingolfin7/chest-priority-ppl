@@ -29,7 +29,7 @@
 .lift-list button[aria-current] .lift-spark circle { fill:var(--trace-0); }
 .lift-analysis { display:grid; gap:10px; }
 .lift-main { display:grid; gap:10px; min-width:0; align-content:start; }
-.lift-chart .empty-chart { min-height:96px; border-top:0; }
+.lift-chart .empty-chart { min-height:64px; place-content:center start; border-top:0; }
 @media (min-width:900px) {
   .lift-analysis { grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:28px; align-items:start; }
   .lift-list { margin-top:0; }
