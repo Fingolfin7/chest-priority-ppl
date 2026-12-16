@@ -73,6 +73,16 @@ try {
   assert.equal(before.sessions.length, 34);
   await fits();
   await page.screenshot({path:"outputs/programs/library.png"});
+  const current = page.locator(".program-row.is-current");
+  await current.getByText("View workouts", { exact: true }).click();
+  await current.locator(".program-workouts summary").first().click();
+  const pose = current.locator(".plan-photos button").first();
+  await pose.scrollIntoViewIfNeeded();
+  await pose.locator("img").evaluate(img => img.decode());
+  await pose.click();
+  await page.getByRole("dialog", { name: /Bench press/ }).waitFor();
+  await page.keyboard.press("Escape");
+  await fits();
   for (const next of ["Lower", "Legs", "Lower", "Legs"]) {
     await click("Make current");
     await click("Train");
@@ -91,6 +101,17 @@ try {
   await page.getByRole("button", {name:/5 days/}).click();
   await fits();
   await page.screenshot({path:"outputs/programs/builder.png"});
+  await page.locator(".lift-line").first().click();
+  const photos = page.locator(".plan-exercise .plan-photos");
+  await photos.scrollIntoViewIfNeeded();
+  assert.equal(await photos.locator("img").count(), 2);
+  await photos.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+  await photos.locator("button").last().click();
+  await page.getByRole("dialog", { name: /Bench press: second/ }).waitFor();
+  await page.keyboard.press("Escape");
+  await fits();
+  await page.locator(".plan-exercise").screenshot({path:"outputs/programs/exercise.png"});
+  await click("Done");
   await click("Duplicate");
   await click("Move workout earlier");
   await page.setViewportSize({ width: 320, height: 720 });

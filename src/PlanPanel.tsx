@@ -1,13 +1,34 @@
-import { useId, useState, type FormEvent } from "react";
+import { createContext, useContext, useId, useState, type FormEvent } from "react";
 import { currentPhase, programLibrary, newPhase, phaseSequence, phaseProgramId, phaseProgramName, validatePlanExercises, type PlanExercise, type PlanState, type PlanWorkouts, type TrainingPhase } from "./planModel";
 import { programPreset, type ProgramPreset } from "./defaultPlan";
-import { exerciseCatalog, exerciseDefinition, exerciseFromDefinition, rememberedExercises } from "./exerciseLibrary";
+import { exerciseImageSources, exerciseCatalog, exerciseDefinition, exerciseFromDefinition, rememberedExercises } from "./exerciseLibrary";
+import { ExerciseImages } from "./ExerciseImages";
 import { ExercisePicker } from "./ExercisePicker";
 import { workoutLabel, type CompletedWorkout, type WorkoutKey } from "./sessionModel";
 import "./plans.css";
 
 const newExercise = (): PlanExercise => ({ name: "", sets: "3", reps: "8–12", rest: "90 sec", warmup: "", cue: "", priority: "must", demos: [] });
 const exerciseNames = (exercise: PlanExercise) => exercise.alternatives ?? [exercise.name];
+
+export const PlanImageViewer = createContext<((image: { src: string; alt: string }) => void) | undefined>(undefined);
+
+function PlanThumbnail({ exercise }: { exercise: PlanExercise }) {
+  const demo = exercise.demos[0];
+  const src = demo && exerciseImageSources(demo.slug)[0];
+  return src ? <img key={src} className="plan-thumbnail" alt="" src={src} crossOrigin="anonymous"
+    loading="lazy" onError={event => { event.currentTarget.hidden = true; }} /> : null;
+}
+
+function PlanPhotos({ exercise }: { exercise: PlanExercise }) {
+  const onOpen = useContext(PlanImageViewer);
+  const demos = exercise.demos.filter(demo => exerciseImageSources(demo.slug).length);
+  if (!demos.length) return null;
+  return <div className="plan-photos">{demos.map(demo =>
+    <figure key={demo.slug}>
+      <ExerciseImages slug={demo.slug} label={demo.label} onOpen={onOpen} />
+      {demos.length > 1 && <figcaption>{demo.label}</figcaption>}
+    </figure>)}</div>;
+}
 
 function PlanLibraryChooser({ catalog, excluded, onSelect }: { catalog: PlanExercise[]; excluded: string[]; onSelect: (exercise: PlanExercise) => void }) {
   const [open, setOpen] = useState(false);
@@ -26,7 +47,8 @@ export function PlanExerciseEditor({ exercises, saved = [], onChange }: { exerci
     <datalist id={datalistId}>{catalog.map((exercise) => <option key={exercise.name} value={exercise.name} />)}</datalist>
     {exercises.map((exercise, index) => expanded !== index ?
       <button key={index} type="button" className="lift-line" onClick={() => setExpanded(index)}>
-        <span>{exercise.name || "Name this exercise"}{exercise.priority === "optional" && <small> · If time</small>}</span>
+        <PlanThumbnail exercise={exercise} />
+        <span className="lift-title">{exercise.name || "Name this exercise"}{exercise.priority === "optional" && <small> · If time</small>}</span>
         <b>{exercise.sets} × {exercise.reps}</b><span> Edit</span>
       </button> : <fieldset className="plan-exercise" key={index}>
       <legend>Exercise {index + 1}</legend>
@@ -35,6 +57,7 @@ export function PlanExerciseEditor({ exercises, saved = [], onChange }: { exerci
         const name = event.target.value; const definition = exerciseDefinition(name); const known = catalog.find((item) => item.name === name) ?? (definition ? exerciseFromDefinition(definition) : undefined);
         update(index, { name: known?.name ?? name, alternatives: undefined, cue: known?.cue ?? "", demos: known?.demos ?? [], loadSuffix: known?.loadSuffix });
       }} /></label><div className="plan-reorder"><button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move exercise ${index + 1} up`}>↑</button><button type="button" disabled={index === exercises.length - 1} onClick={() => move(index, 1)} aria-label={`Move exercise ${index + 1} down`}>↓</button><button type="button" disabled={exercises.length === 1} onClick={() => { onChange(exercises.filter((_, i) => i !== index)); setExpanded(null); }} aria-label={`Remove exercise ${index + 1}`}>Remove</button></div></div>
+      <PlanPhotos exercise={exercise} />
       <PlanLibraryChooser catalog={catalog} excluded={exercises.filter((_, i) => i !== index).flatMap(exerciseNames)} onSelect={(chosen) => update(index, { name: chosen.name, cue: chosen.cue, demos: chosen.demos, loadSuffix: chosen.loadSuffix, alternatives: undefined })} />
       {exercise.alternatives && <p className="plan-alternatives">Session choices: {exercise.alternatives.join(" / ")}. Editing the name replaces this slot with one exercise.</p>}
       <div className="plan-prescription"><label>Sets<input required maxLength={8} value={exercise.sets} onChange={(event) => update(index, { sets: event.target.value })} placeholder="3 or 3–4" /></label><label>Rep range<input required maxLength={8} value={exercise.reps} onChange={(event) => update(index, { reps: event.target.value })} placeholder="8–12" /></label><label>Rest<input maxLength={120} value={exercise.rest} onChange={(event) => update(index, { rest: event.target.value })} placeholder="2 min" /></label><label>Priority<select value={exercise.priority} onChange={(event) => update(index, { priority: event.target.value as PlanExercise["priority"] })}><option value="must">Must do</option><option value="optional">If time</option></select></label></div>
@@ -166,7 +189,8 @@ function ProgramEditor({ state, template, saved, creating, onSave, onCancel }: {
 function WorkoutList({ plan }: { plan: TrainingPhase }) {
   return <div className="program-workouts">{phaseSequence(plan).map(key =>
     <details key={key}><summary>{workoutLabel(key, plan)} <small>{plan.workouts[key].exercises.length} exercises</small></summary>
-      {plan.workouts[key].exercises.map(item => <div key={item.name}>
+      {plan.workouts[key].exercises.map(item => <div key={item.name} className="plan-preview-row">
+        <PlanPhotos exercise={item} />
         <span>{item.alternatives?.join(" or ") ?? item.name}{item.priority === "optional" && <small> · If time</small>}</span>
         <b>{item.sets} × {item.reps}</b></div>)}
     </details>)}</div>;

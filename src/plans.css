@@ -73,7 +73,7 @@
 .program-workouts summary { color: var(--ink); }
 .program-workouts summary small { margin-left: 8px; }
 .program-workouts details > div, .lift-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; font-size: .9rem; }
-.program-workouts details > div span, .lift-line > span:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.plan-preview-row > span, .lift-line > .lift-title { flex: 1; text-align: left; overflow-wrap: anywhere; }
 .program-workouts b, .lift-line b { white-space: nowrap; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .program-workouts small, .lift-line small { color: var(--muted); font-weight: 400; }
 .program-builder, .program-builder > * { min-width: 0; }
@@ -105,3 +105,24 @@
 }
 
 @media (max-width: 720px) { .program-save { bottom: calc(62px + env(safe-area-inset-bottom)); } }
+
+.plan-thumbnail { filter: grayscale(1) contrast(.92); width: 68px; height: 48px; object-fit: contain; border-radius: 6px; background: var(--demo-image); }
+.plan-photos { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 16px; }
+.plan-photos figure { margin: 0; min-width: 0; flex: 1 1 260px; max-width: 480px; }
+.plan-photos .poses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--demo); border-radius: 8px; overflow: hidden; height: clamp(110px, 30vw, 165px); }
+.plan-photos .exercise-pose .pose-arrow { display: none; }
+.plan-photos .exercise-pose:only-child { grid-column: 1 / -1; }
+.plan-photos .image-button img { object-fit: contain; }
+.plan-photos figcaption { margin-top: 6px; color: var(--muted); font-size: .8rem; text-align: center; }
+.program-workouts .plan-preview-row { align-items: center; }
+.plan-preview-row .plan-photos { flex: 0 0 240px; margin: 0; }
+.plan-preview-row .poses { height: 90px; }
+.plan-photos .poses .exercise-image-unavailable { font-size: .72rem; line-height: 1.25; padding: 4px; text-align: center; }
+@media (max-width: 650px) {
+  .plan-thumbnail { width: 48px; height: 40px; }
+  .program-workouts .plan-preview-row { flex-wrap: wrap; }
+  .plan-preview-row .plan-photos { flex-basis: 100%; order: 1; }
+  .plan-preview-row .poses { height: 112px; }
+  .lift-line .lift-title { font-size: .85rem; }
+  .lift-line > span:last-child { display: none; }
+}

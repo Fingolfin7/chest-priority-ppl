@@ -30,7 +30,7 @@ import { LiftGoals, OPEN_LIFT_GOALS_KEY } from "./LiftGoals";
 import { activeLiftGoals, goalMarksReachedAt, liftGoalProgress, type LiftGoalsData } from "./liftGoalModel";
 import { Nutrition } from "./Nutrition";
 import { PhotoProgress } from "./PhotoProgress";
-import { PlanPanel, SessionPlanEditor } from "./PlanPanel";
+import { PlanImageViewer, PlanPanel, SessionPlanEditor } from "./PlanPanel";
 import { currentPhase, programQueue, trainingForWorkout, normalizePlanState, phaseSequence, phaseProgramName, phaseProgramId, nextWorkoutForPhase, PLAN_STORAGE_KEY, type TrainingPhase, type PlanExercise, type PlanWorkouts } from "./planModel";
 import { createFreeSession, freeSessionCatalog, addFreeSessionExercise, addWorkoutExercise } from "./freeSession";
 import { FreeSessionPicker } from "./FreeSessionPicker";
@@ -41,6 +41,8 @@ import { recentExerciseNames, rememberedExercises } from "./exerciseLibrary";
 import { workoutAccent } from "./workoutAccent";
 import "./app.css";
 import "./exerciseLibrary.css";
+import "./workSets.css";
+import { fillTargets, hasReps, workSetTotals } from "./workSets";
 
 type Theme = "light" | "dark";
 type AppView = "train" | "food" | "sessions" | "progress" | "plan";
@@ -98,7 +100,8 @@ function exerciseFingerprint(entries: SetEntry[]) {
 }
 
 function setRange(value: string) { const values = value.match(/\d+/g)?.map(Number) ?? [1]; return { min: values[0], max: values.at(-1) ?? values[0] }; }
-function formatSession(session: SavedSession) { return session.sets.map((entry) => `${entry.load.trim() || "BW"} × ${entry.reps}`).join(" · "); }
+const setLabel = (entry: SetEntry) => `${entry.load.trim() || "BW"} × ${entry.reps}`;
+function formatSession(session: SavedSession) { return session.sets.map(setLabel).join(" · "); }
 
 const workouts = defaultWorkouts;
 
@@ -187,9 +190,11 @@ function WorkoutSummary({ session, history, liftGoals, autumnReady, onSync, onCo
 function FinishWorkout({ workout, bodyweight, note, error, summary, free, onBodyweight, onNote, onBack, onSave }: {
   workout: WorkoutKey; bodyweight: string; note: string; error: string; summary: FinishSummary; free?: boolean; onBodyweight: (value: string) => void; onNote: (value: string) => void; onBack: () => void; onSave: () => void;
 }) {
-  const warnings = [...(summary.missingMust.length ? [`No sets entered for ${summary.missingMust.join(", ")}.`] : []), ...(summary.unsaved.length ? [`Unchecked changes in ${summary.unsaved.join(", ")}.`] : [])];
+  const warnings = [...(summary.missingMust.length ? [`No sets entered for ${summary.missingMust.join(", ")}.`] : []), ...(summary.unsaved.length ? [`Unsaved changes in ${summary.unsaved.join(", ")}.`] : [])];
   return <section className="finish-panel" aria-labelledby="finish-title"><div><span className="eyebrow">Finish {workout}</span><h2 id="finish-title">Close the session</h2><p>{free ? "Review your sets before saving. Your programme sequence stays where it is." : "Review what the app detected before saving and advancing."}</p><div className="finish-summary"><strong>{summary.exerciseCount} of {summary.exerciseTotal} exercises</strong><span>{summary.setCount} work set{summary.setCount === 1 ? "" : "s"}</span></div>{warnings.length > 0 && <div className="finish-warning" role="status">{warnings.map((warning) => <p key={warning}>{warning}</p>)}<small>A shortened workout is allowed. Save only if this count is right.</small></div>}</div><div className="finish-fields"><label><span>Bodyweight</span><div><input value={bodyweight} onChange={(event) => onBodyweight(event.target.value)} inputMode="decimal" placeholder="64.6" /><small>kg</small></div></label><label><span>Session note</span><textarea value={note} onChange={(event) => onNote(event.target.value)} rows={3} placeholder="How it felt, anything unusual…" /></label></div>{error && <p className="form-error" role="alert">{error}</p>}<div className="finish-actions"><button type="button" className="primary-action" onClick={onSave}>Save workout</button><button type="button" className="secondary-action" onClick={onBack}>Keep training</button></div></section>;
 }
+
+const volumeLabel = (kg: number | null) => kg === null ? "—" : `${kg.toLocaleString("en", { maximumFractionDigits: 2 })} kg`;
 
 function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled, paused, checked, expanded, onToggle, onChoiceChange, onDraftChange, onSave }: {
   exercise: Exercise; index: number; onOpen: (image: LightboxImage) => void; history: SavedSession[]; draft: SetEntry[]; enabled: boolean; paused?: boolean; checked: boolean; expanded: boolean; onToggle: () => void; onDraftChange: (entries: SetEntry[]) => void; onSave: (entries: SetEntry[]) => SaveResult;
@@ -197,27 +202,114 @@ function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled,
 }) {
   const [message, setMessage] = useState("");
   const range = setRange(exercise.sets);
-  const entries = Array.from({ length: range.max }, (_, setIndex) => draft[setIndex] ?? { load: "", reps: "" });
+  const entries = Array.from({ length: Math.max(range.max, draft.length) }, (_, i) => draft[i] ?? { load: "", reps: "" });
   const previous = history[0];
-  const visibleDemos = choice ? exercise.demos.filter((demo) => demo.label === choice.selected) : exercise.demos;
-  const updateEntry = (setIndex: number, field: keyof SetEntry, value: string) => { onDraftChange(entries.map((entry, entryIndex) => entryIndex === setIndex ? { ...entry, [field]: value } : entry)); setMessage(checked ? "Unsaved changes." : ""); };
-  const save = () => { const result = onSave(entries); setMessage(result.message); };
-  const target = nextStep(exercise.reps, history, range.min);
-  const firstTarget = setTarget(exercise.reps, history, 0, range.min);
-  const summary = checked && previous ? `Saved · ${formatSession({ ...previous, sets: selectedExerciseSets(entries).sets })}` : previous ? `Last · ${formatSession(previous)}` : `${exercise.sets} sets · ${exercise.reps} reps`;
+  const visibleDemos = choice ? exercise.demos.filter(demo => demo.label === choice.selected) : exercise.demos;
+  const targets = entries.map((_, i) => setTarget(exercise.reps, history, i, range.min));
+  const filled = fillTargets(entries, targets);
+  const nextEmpty = entries.findIndex(entry => !hasReps(entry));
+  const entered = entries.filter(hasReps).length;
+  const totals = workSetTotals(entries);
+  const previousVolume = workSetTotals(previous?.sets ?? []).volume;
+  const change = (next: SetEntry[]) => {
+    onDraftChange(next);
+    setMessage("");
+  };
+  const updateEntry = (index: number, field: "load" | "reps", value: string) =>
+    change(entries.map((entry, i) => i === index ? { ...entry, [field]: value } : entry));
+  const save = () => {
+    const result = onSave(entries);
+    setMessage(result.ok ? "" : result.message);
+  };
+  const firstTarget = targets[0];
+  const summary = checked ? `Saved · ${selectedExerciseSets(entries).sets.map(setLabel).join(" · ")}` :
+    previous ? `Last · ${formatSession(previous)}` : `${exercise.sets} sets · ${exercise.reps} reps`;
   return <article className={`exercise-row ${exercise.priority} ${enabled ? "logging" : "reference"} ${expanded ? "expanded" : "collapsed"}`}>
-          <button className="exercise-checklist-row" type="button" aria-expanded={expanded} onClick={onToggle}>
+    <button className="exercise-checklist-row" type="button" aria-expanded={expanded} onClick={onToggle}>
       <span className={`checklist-mark ${checked ? "saved" : ""}`} aria-hidden="true">{checked ? "✓" : index + 1}</span>
-      <span className="checklist-copy"><strong>{exercise.name}</strong><small>{summary}</small></span>
-      {firstTarget && <span className="checklist-target"><small>Target</small><strong>{firstTarget.load} × {firstTarget.reps}</strong></span>}
-      <span className={`priority-badge ${exercise.priority}`}>{exercise.priority === "must" ? "Must do" : "If time"}</span>
-      <span className="checklist-chevron" aria-hidden="true">{expanded ? "−" : "+"}</span>
+      <span className="checklist-copy"><strong>{exercise.name}</strong>
+        <small>{expanded ? `Exercise ${index + 1} · ${exercise.priority === "must" ? "Must do" : "If time"}` : summary}</small>
+      </span>
+      {expanded ? <span className="set-progress">
+        <span aria-hidden="true">{entries.map((entry, i) =>
+          <i className={hasReps(entry) ? "filled" : i === nextEmpty && enabled ? "next" : ""} key={i} />)}</span>
+        {entered} of {entries.length} logged
+      </span> : <>
+        {firstTarget && <span className="checklist-target"><small>Target</small><strong>{firstTarget.load} × {firstTarget.reps}</strong></span>}
+        <span className={`priority-badge ${exercise.priority}`}>{exercise.priority === "must" ? "Must do" : "If time"}</span>
+        <span className="checklist-chevron" aria-hidden="true">+</span>
+      </>}
     </button>
     {expanded && <div className="exercise-detail">
-    <div className={`demo-grid ${visibleDemos.length > 1 ? "has-options" : ""}`}>{visibleDemos.map((demo) => <DemoStrip key={demo.slug} demo={demo} exercise={exercise.name} onOpen={onOpen} />)}</div>
-    <div className="exercise-info">{choice && <div className="exercise-choice"><span>Choose for this session</span><div role="radiogroup" aria-label={`Choose an exercise for ${choice.slot}`}>{choice.options.map((option) => <button key={option} type="button" role="radio" aria-checked={choice.selected === option} className={choice.selected === option ? "selected" : ""} disabled={!enabled} onClick={() => onChoiceChange?.(choice.slot, option)}>{option}</button>)}</div></div>}<div className="prescription"><strong>{exercise.sets}</strong><small>sets</small><i>×</i><strong>{exercise.reps}</strong><small>reps</small></div><ExpandableDescription key={exercise.name} text={exercise.cue} className="cue" /><div className="exercise-meta"><span>Optional warm-up: {exercise.warmup}</span><span>Rest: {exercise.rest}</span><span>Start around 2 RIR</span></div>
-      <section className={`set-tracker ${checked ? "checked" : ""}`} aria-label={`Progressive overload log for ${exercise.name}`}><div className="tracker-heading"><div><h4>{enabled ? "Log work sets" : paused ? "Logged sets" : "Today's targets"}</h4><p>{enabled ? "Leave load empty for bodyweight. Save the exercise when you're done." : paused ? "Finishing up. Choose Keep training to change sets." : "Start this workout to enter sets."}</p></div>{previous && <div className="previous-session"><span>Previous</span><strong>{formatSession(previous)}</strong></div>}</div><div className="set-entries">{entries.map((entry, setIndex) => { const target = setTarget(exercise.reps, history, setIndex, range.min); return <div className="set-entry" key={setIndex}><div className="set-number">Set {setIndex + 1}{setIndex >= range.min && <small>optional</small>}</div><label><span><b className="set-field-name">Load</b>{target && <em>Target {target.load}</em>}</span><input disabled={!enabled} value={entry.load} onChange={(event) => updateEntry(setIndex, "load", event.target.value)} inputMode="decimal" maxLength={12} placeholder="kg" aria-label={`${exercise.name} set ${setIndex + 1} load${target ? `, target ${target.load}` : ""}`} /></label><label><span><b className="set-field-name">Reps</b>{target && <em>Target {target.reps}</em>}</span><input disabled={!enabled} value={entry.reps} onChange={(event) => updateEntry(setIndex, "reps", event.target.value)} type="number" inputMode="numeric" min="0" max="99" placeholder="reps" aria-label={`${exercise.name} set ${setIndex + 1} reps${target ? `, target ${target.reps}` : ""}`} /></label></div>; })}</div><div className="next-step"><span>Next target</span><strong>{target}</strong></div>{enabled && <div className="tracker-actions"><button type="button" className={checked ? "checked" : ""} onClick={save}>{checked ? "Saved ✓" : "Save exercise"}</button><p className={checked && !message.startsWith("Unsaved") ? "save-message success" : "save-message"} aria-live="polite">{message || (checked ? "Checked and saved on this device." : "")}</p></div>}{history.length > 0 && <details className="history"><summary>History ({history.length})</summary><ol>{history.slice(0, 5).map((session) => <li key={session.id}><time dateTime={session.savedAt}>{new Date(session.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time><span>{formatSession(session)}</span></li>)}</ol></details>}</section>
-    </div></div>}
+      {visibleDemos.length > 0 && <div className={`demo-grid ${visibleDemos.length > 1 ? "has-options" : ""}`}>
+        {visibleDemos.map(demo => <DemoStrip key={demo.slug} demo={demo} exercise={exercise.name} onOpen={onOpen} />)}
+      </div>}
+      <div className="exercise-info">
+        {choice && <div className="exercise-choice"><span>Choose for this session</span>
+          <div role="radiogroup" aria-label={`Choose an exercise for ${choice.slot}`}>{choice.options.map(option =>
+            <button key={option} type="button" role="radio" aria-checked={choice.selected === option}
+              className={choice.selected === option ? "selected" : ""} disabled={!enabled}
+              onClick={() => onChoiceChange?.(choice.slot, option)}>{option}</button>)}</div>
+        </div>}
+        <div className="work-prescription"><strong>{exercise.sets} sets × {exercise.reps} reps</strong>
+          <span>{exercise.rest && `${exercise.rest} rest · `}2 RIR</span>
+        </div>
+        {(exercise.warmup || exercise.cue) && <details className="work-technique">
+          <summary>{exercise.warmup ? "Warm-up and technique" : "Technique"}</summary>
+          {exercise.warmup && <p>Optional warm-up · {exercise.warmup}</p>}
+          <ExpandableDescription key={exercise.name} text={exercise.cue} className="cue" />
+        </details>}
+        <section className="work-log" aria-label={`Progressive overload log for ${exercise.name}`}>
+          <div className="work-heading"><h4>{enabled ? "Today’s sets" : paused ? "Logged sets" : "Today’s targets"}</h4>
+            {enabled && filled.some((item, i) => item !== entries[i]) &&
+              <button type="button" onClick={() => change(filled)}>Fill remaining targets</button>}
+          </div>
+          {!enabled && <p>{paused ? "Finishing up. Choose Keep training to change sets." : "Start this workout to enter sets."}</p>}
+          <div className="work-grid work-labels" aria-hidden="true">
+            <span>Set</span><span>Last</span><span>Target</span><span>Load (kg{exercise.loadSuffix})</span><span>Reps</span>
+          </div>
+          {entries.map((entry, i) => {
+            const target = targets[i];
+            const last = previous?.sets[i];
+            return <div key={i} className={`work-grid work-entry ${i === nextEmpty && enabled ? "current" : ""}`}>
+              <span>{i + 1}{i >= range.min && <small>{i >= range.max ? "Extra" : "Opt."}</small>}</span>
+              <span>{last ? setLabel(last) : "—"}</span>
+              <span>{target ? setLabel(target) : "—"}</span>
+              <input disabled={!enabled} value={entry.load} onChange={event => updateEntry(i, "load", event.target.value)}
+                inputMode="decimal" maxLength={12} placeholder="–" aria-label={`${exercise.name} set ${i + 1} load${target ? `, target ${target.load}` : ""}`} />
+              <input disabled={!enabled} value={entry.reps} onChange={event => updateEntry(i, "reps", event.target.value)}
+                type="number" inputMode="numeric" min="1" max="99" placeholder="–" aria-label={`${exercise.name} set ${i + 1} reps${target ? `, target ${target.reps}` : ""}`} />
+            </div>;
+          })}
+          {enabled && <>
+            <div className="work-tools">
+              {entries.length < 12 && <button type="button" onClick={() => change([...entries, { load: "", reps: "" }])}>＋ Add set</button>}
+              {entries.length > range.max && <button type="button" onClick={() => {
+                const last = entries.at(-1)!;
+                if ((!last.load.trim() && !last.reps.trim()) || window.confirm("Remove the last extra set?")) change(entries.slice(0, -1));
+              }}>Remove last set</button>}
+            </div>
+            <p>Leave load blank for bodyweight.</p>
+          </>}
+          {(enabled || paused) && <div className="work-totals">
+            <span>Completed reps<strong>{totals.reps}</strong></span>
+            <span>Volume<strong>{volumeLabel(totals.volume)}</strong></span>
+            <span>Last session<strong>{volumeLabel(previousVolume)}</strong></span>
+          </div>}
+          {enabled && <div className="work-save">
+            <span role="status" className={message ? "form-error" : ""}>{message || (checked ? "Saved on this device." : entered ? "Unsaved changes." : "")}</span>
+            <button type="button" disabled={checked} onClick={save}>{checked ? "Saved ✓" : "Save exercise"}</button>
+          </div>}
+          <p className="work-target">{nextStep(exercise.reps, history, range.min)}</p>
+          {history.length > 0 && <details className="history"><summary>History ({history.length})</summary>
+            <ol>{history.slice(0, 5).map(session => <li key={session.id}>
+              <time dateTime={session.savedAt}>{new Date(session.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
+              <span>{formatSession(session)}</span>
+            </li>)}</ol>
+          </details>}
+        </section>
+      </div>
+    </div>}
   </article>;
 }
 
@@ -226,7 +318,7 @@ function Workout({ workout, accent, data, free, onOpen, history, drafts, choices
   const lastExercise = data.exercises.at(-1)?.name;
   const openExercise = free && selection.count !== data.exercises.length ? lastExercise : selection.name;
   const mustDoCount = data.exercises.filter((exercise) => exercise.priority === "must").length; const optionalCount = data.exercises.length - mustDoCount;
-  return <section className={`workout ${workout} ${accent}${activeWorkoutId ? " is-active" : ""}`} aria-labelledby={`${workout}-title`}><header className="workout-header"><div><h2 id={`${workout}-title`}>{data.name ?? workoutLabel(workout)}</h2><p>{data.summary}</p></div><span>{free ? `${data.exercises.length} chosen` : `${mustDoCount} must · ${optionalCount} if time`}</span></header><div className="exercise-list">{data.exercises.map((slot, index) => { const name = selectedExerciseName(slot, choices); const exercise = { ...slot, name }; const checked = Boolean(activeWorkoutId && checkpoints[name]?.workoutId === activeWorkoutId && checkpoints[name]?.fingerprint === exerciseFingerprint(drafts[name] ?? [])); const choice = slot.alternatives ? { slot: slot.name, options: slot.alternatives, selected: name } : undefined; return <Fragment key={slot.name}>{!free && slot.priority === "optional" && data.exercises[index - 1]?.priority !== "optional" && <div className="optional-divider"><span>If time</span></div>}<ExerciseRow exercise={exercise} index={index} choice={choice} onOpen={onOpen} history={history[name] ?? []} draft={drafts[name] ?? []} enabled={enabled} paused={Boolean(activeWorkoutId) && !enabled} checked={checked} expanded={openExercise === slot.name} onToggle={() => setSelection({ name: slot.name, count: data.exercises.length })} onChoiceChange={onChoiceChange} onDraftChange={(entries) => onDraftChange(name, entries)} onSave={(entries) => onSave(name, entries)} /></Fragment>; })}</div></section>;
+  return <section className={`workout ${workout} ${accent}${activeWorkoutId ? " is-active" : ""}`} aria-labelledby={`${workout}-title`}><header className="workout-header"><div><h2 id={`${workout}-title`}>{data.name ?? workoutLabel(workout)}</h2><p>{data.summary}</p></div><span>{free ? `${data.exercises.length} chosen` : `${mustDoCount} must · ${optionalCount} if time`}</span></header><div className="exercise-list">{data.exercises.map((slot, index) => { const name = selectedExerciseName(slot, choices); const exercise = { ...slot, name }; const checked = Boolean(activeWorkoutId && checkpoints[name]?.workoutId === activeWorkoutId && checkpoints[name]?.fingerprint === exerciseFingerprint(drafts[name] ?? [])); const choice = slot.alternatives ? { slot: slot.name, options: slot.alternatives, selected: name } : undefined; return <Fragment key={slot.name}>{!free && slot.priority === "optional" && data.exercises[index - 1]?.priority !== "optional" && <div className="optional-divider"><span>If time</span></div>}<ExerciseRow key={JSON.stringify([activeWorkoutId, name])} exercise={exercise} index={index} choice={choice} onOpen={onOpen} history={history[name] ?? []} draft={drafts[name] ?? []} enabled={enabled} paused={Boolean(activeWorkoutId) && !enabled} checked={checked} expanded={openExercise === slot.name} onToggle={() => setSelection({ name: openExercise === slot.name ? "" : slot.name, count: data.exercises.length })} onChoiceChange={onChoiceChange} onDraftChange={(entries) => onDraftChange(name, entries)} onSave={(entries) => onSave(name, entries)} /></Fragment>; })}</div></section>;
 }
 
 function ExerciseChart({ history, liftGoals, selected, onSelectedChange }: { history: HistoryMap; liftGoals?: LiftGoalsData; selected: string; onSelectedChange: (exercise: string) => void }) {
@@ -490,7 +582,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
     const nextCheckpoints = { ...checkpoints, [name]: { workoutId: activeWorkout.id, fingerprint: exerciseFingerprint(entries) } };
     if (!storeLocal(DRAFTS_KEY, nextDrafts) || !storeLocal(CHECKPOINTS_KEY, nextCheckpoints)) return { ok: false, message: "This device could not save the exercise. Keep this page open and try again." };
     setCheckpoints(nextCheckpoints);
-    return { ok: true, message: "Checked and saved on this device." };
+    return { ok: true, message: "Saved on this device." };
   };
   const startWorkout = () => { const active = { ...createActiveWorkout(nextKey), training: trainingForWorkout(phase, nextKey) }; setActiveWorkout(active); setAdjusting(false); setActiveTab(nextKey); setAppView("train"); setFinishing(false); setFinishEndedAt(null); setFinishError(""); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const startFreeSession = () => { const active = createFreeSession(phase); setActiveWorkout(active); setAdjusting(false); setActiveTab(active.workout); setAppView("train"); setFinishing(false); setFinishEndedAt(null); setFinishError(""); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -654,7 +746,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
   }, [activeWorkout, checkpoints, drafts, exerciseChoices, activeExercises]);
   return <>
     <header className="app-header"><div className="app-brand"><img src="./icon.svg" width="36" height="36" alt="" /><h1>Rolling Strength</h1></div><nav className="primary-nav" aria-label="App sections">{([['train','Train'],['food','Food'],['progress','Progress'],['sessions','Sessions'],['plan','Plan']] as const).map(([view,label]) => <button type="button" key={view} className={appView === view ? "active" : ""} aria-current={appView === view ? "page" : undefined} onClick={() => { setAppView(view); if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}><NavigationIcon view={view}/><span>{label}</span>{view === "train" && activeWorkout && <i aria-label="Workout in progress" />}</button>)}</nav><div className="header-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}><ThemeIcon theme={theme} /></button><details className="utility-menu"><summary>More</summary><div className="utility-menu-panel"><PeerSyncPanel manager={manager} /><button className="utility-button" type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); openAutumn(); }}>Autumn{failed > 0 && <b aria-label={`${failed} failed`}>{failed}</b>}</button><DataMenu manager={manager} history={history} workouts={completed} onImport={importHistory} />{installPrompt && <button className="install-button" type="button" onClick={installApp}>Install</button>}</div></details></div></header>
-    <main>
+    <main><PlanImageViewer.Provider value={setLightbox}>
       {appView === "train" ? <div className={`train-view ${accentFor(activeWorkout?.workout ?? nextKey)}${finishing ? " finishing" : ""}`}>{summarySession && <WorkoutSummary session={summarySession} history={history} autumnReady={autumnReadyFor(summarySession)} onSync={(session) => void syncWorkout(session)} onConnect={openAutumn} onDismiss={() => setDismissedSummary(summarySession.id)} liftGoals={liftGoals} onGoals={() => { storeLocal("rolling-ppl-progress-tab-v1", "lifts"); try { sessionStorage.setItem(OPEN_LIFT_GOALS_KEY, "1"); } catch { /* The section still opens by tap. */ } setAppView("progress"); window.scrollTo({ top: 0 }); }} />}
         <TrainingRail next={nextKey} phase={phase} active={activeWorkout} finishEndedAt={finishEndedAt ?? undefined} finishing={finishing} onSetNext={(workout) => { setNext(workout); setActiveTab(workout); }} onStart={startWorkout} onFinish={beginFinish} onCancel={cancelWorkout} />
         <div className={`training-phase-note ${!activeWorkout ? "has-free-start" : ""}`}><strong>{activeWorkout?.training?.programName ?? phaseProgramName(phase)}</strong>{!activeWorkout && <button className="text-action free-session-start" type="button" onClick={startFreeSession}>Start free session</button>}{activeWorkout && !isFree && !finishing && <button className="text-action" type="button" onClick={() => setAdjusting(!adjusting)}>{adjusting ? "Close adjustments" : "Adjust this workout"}</button>}</div>
@@ -667,8 +759,8 @@ function App({ manager }: { manager: PeerSyncManager }) {
         <Workout key={viewTab} accent={accentFor(viewTab)} free={isFree && activeWorkout?.workout === viewTab} workout={viewTab} data={viewWorkouts[viewTab]} onOpen={setLightbox} history={history} drafts={drafts} choices={exerciseChoices} enabled={activeWorkout?.workout === viewTab && !finishing} activeWorkoutId={activeWorkout?.workout === viewTab ? activeWorkout.id : undefined} checkpoints={checkpoints} onChoiceChange={chooseExercise} onDraftChange={updateDraft} onSave={saveExercise} />{activeWorkout && !isFree && !finishing && !adjusting && <section className="free-session-picker extra-exercise-picker" aria-label="Extra exercise for this workout"><details open={addingExercise} onToggle={(event) => setAddingExercise(event.currentTarget.open)}><summary>Add exercise for this workout</summary><p>This exercise is only added to this workout; your programme stays the same.</p>{addingExercise && <div className="free-picker-content"><ExercisePicker catalog={freeCatalog} excluded={activeExercises.flatMap((exercise) => [exercise.name, ...(exercise.alternatives ?? [])])} disabled={activeExercises.length >= 30} prescriptions onSelect={(exercise) => { setActiveWorkout(addWorkoutExercise(activeWorkout, exercise, activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout))); setActiveTab(activeWorkout.workout); setAddingExercise(false); }} />{activeExercises.length >= 30 && <p>This workout has reached the 30 exercise limit.</p>}</div>}</details></section>}<Notes original={phaseProgramId(phase) === defaultPlanState().phases[0].programId} /></div>
         : appView === "food" ? <Nutrition nutrition={nutrition} sessions={completed} body={bodyProgress} onChange={(edit) => manager.set("nutrition", edit)} />
         : appView === "plan" ? <PlanPanel state={planState} sessions={completed} queued={nextKey} activePhase={activeWorkout ? activeWorkout.training?.programName ?? "your original program" : undefined} onSave={savePlan} /> : appView === "sessions" ? <SessionHistory sessions={completed} definitions={sessionDefinitions} autumn={autumn} getSession={(id) => manager.getSnapshot().completed.find((session) => session.id === id)} onSave={saveSessionEdit} onDelete={deleteSession} /> : <Progress sessions={completed} history={history} liftGoals={liftGoals} phase={phase} phases={planState.phases} onPlan={() => setAppView("plan")} onGoalsChange={(data) => manager.set("liftGoals", data)} />}
-    </main>
-    {appView === "train" && <footer><p>Exercise imagery from the public-domain <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">Free Exercise DB</a> (Unlicense).</p></footer>}
+    </PlanImageViewer.Provider></main>
+    {(appView === "train" || appView === "plan") && <footer><p>Exercise imagery from the public-domain <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">Free Exercise DB</a> (Unlicense).</p></footer>}
     <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
     <AutumnModal open={autumnOpen} onClose={() => setAutumnOpen(false)}><AutumnConnection settings={autumn} projects={autumnProjects} status={autumnStatus} busy={autumnBusy} pending={pending} onSettings={changeAutumnSettings} onSignIn={signIn} onTest={testConnection} onLoad={loadProjects} onSync={syncWorkout} /></AutumnModal>
   </>;
