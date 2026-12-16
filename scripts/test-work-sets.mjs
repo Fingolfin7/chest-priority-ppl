@@ -31,7 +31,6 @@ try {
   await input(2,"reps").fill("8");
   await active.getByText("2 of 3 logged").waitFor();
   await active.getByText("975 kg", {exact:true}).waitFor();
-  await page.evaluate(() => document.fonts.ready);
   const capture = async name => {
     const hidden = await page.addStyleTag({ content: ".app-header {visibility:hidden!important}" });
     try { await active.screenshot({path:"outputs/sets/" + name + ".png"}); }

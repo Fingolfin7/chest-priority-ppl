@@ -1,16 +1,3 @@
-@font-face {
-  font-family: Barlow;
-  src: url("./fonts/barlow-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: Barlow;
-  src: url("./fonts/barlow-600.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
-
 .exercise-row.expanded {
   --log-bg: #fffaf0;
   --log-panel: #f2ecdf;
@@ -19,9 +6,7 @@
   --log-line: #dbd6ca;
   --log-accent: #9a5200;
   --log-mint: #146b56;
-  --sans: Barlow, system-ui, sans-serif;
-  --mono: var(--sans);
-  font: 500 15px/1.3 var(--sans);
+  font: 400 15px/1.4 var(--sans);
   font-variant-numeric: tabular-nums;
   background: var(--log-bg);
   color: var(--log-ink);
@@ -49,12 +34,12 @@
 .exercise-row.expanded .checklist-copy { display: flex; flex-direction: column-reverse; gap: 4px; }
 .exercise-row.expanded .checklist-copy strong {
   color: inherit;
-  font: 600 clamp(25px, 4vw, 30px)/1.12 var(--sans);
+  font: 700 clamp(21px, 4vw, 25px)/1.2 var(--sans);
   letter-spacing: -.5px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.exercise-row.expanded .checklist-copy small, .set-progress { font: 500 13px/1.3 var(--sans); color: var(--log-muted); }
+.exercise-row.expanded .checklist-copy small, .set-progress { font: 400 13px/1.3 var(--sans); color: var(--log-muted); }
 .set-progress { text-align: right; }
 .set-progress > span { display: flex; justify-content: flex-end; gap: 5px; flex-wrap: wrap; max-width: 90px; padding-right: 3px; margin-bottom: 5px; }
 .set-progress i { width: 7px; height: 23px; transform: skewX(-11deg); border: 1.5px solid var(--log-muted); }
@@ -86,7 +71,7 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.work-prescription strong { font-size: 17px; font-weight: 600; }
+.work-prescription strong { font-size: 17px; font-weight: 650; }
 .work-prescription span, .work-technique, .work-log p, .work-save span, .work-totals span {
   color: var(--log-muted);
   font-size: 13px;
@@ -97,7 +82,7 @@
 .work-log { border-top: 1px solid var(--log-line); padding-top: 10px; margin-top: 12px; }
 .work-log button { border: 0; font: inherit; background: transparent; min-height: 40px; padding: 0; cursor: pointer; color: var(--log-mint); }
 .work-heading { margin-bottom: 8px; }
-.work-heading h4 { margin: 0; font: 600 19px/1.3 var(--sans); letter-spacing: -.35px; }
+.work-heading h4 { margin: 0; font: 650 17px/1.3 var(--sans); letter-spacing: 0; }
 .work-heading button { font-size: 13px; }
 .work-log p { margin: 4px 0 10px; }
 .work-grid {
@@ -122,7 +107,7 @@
   width: 100%;
   min-width: 0;
   padding: 4px;
-  font: 500 18px var(--sans);
+  font: 500 17px var(--sans);
   text-align: center;
   appearance: textfield;
 }
@@ -135,17 +120,17 @@
 .work-tools button + button { color: var(--log-muted); }
 .work-totals { border-radius: 9px; padding: 12px; background: var(--log-panel); margin: 8px 0 14px; }
 .work-totals span { font-size: 12px; }
-.work-totals strong { display: block; color: var(--log-mint); font-size: 17px; font-weight: 600; }
-.work-save button { padding: 12px 22px; background: #ffb725; color: #181715; font-weight: 600; font-size: 16px; border-radius: 8px; margin-left: auto; }
+.work-totals strong { display: block; color: var(--log-mint); font-size: 17px; font-weight: 650; }
+.work-save button { padding: 12px 22px; background: #ffb725; color: #181715; font-weight: 650; font-size: 16px; border-radius: 8px; margin-left: auto; }
 .work-save button:disabled { background: var(--log-mint); color: var(--log-bg); cursor: default; }
 .work-save .form-error { color: var(--danger); }
 .work-log .work-target { margin: 12px 0 0; }
 @media (max-width: 500px) {
   .work-grid { grid-template-columns: 26px repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.08fr)); gap: 5px; }
   .work-entry { font-size: 13px; }
-  .work-entry input { font-size: 17px; height: 44px; }
+  .work-entry input { font-size: 16px; height: 44px; }
   .work-labels { font-size: 12px; }
-  .work-heading h4 { font-size: 17px; }
+  .work-heading h4 { font-size: 16px; }
   .work-prescription { gap: 4px; }
   .work-prescription strong { font-size: 16px; }
   .work-prescription span { font-size: 12px; }
