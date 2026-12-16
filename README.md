@@ -5,7 +5,7 @@ A phone-first strength training log with a library of reusable programs. The seq
 <p align="center">
   <img src="docs/screenshots/plan.png" width="31%" alt="Chest-priority program with Push, Pull and Legs in rotation">
   <img src="docs/screenshots/train.png" width="31%" alt="Legs is next, with back squat photos, rest guidance and targets">
-  <img src="docs/screenshots/sets.gif" width="31%" alt="Logging three squat sets updates the totals to 25 reps and 1,485 kg, up from 1,420 kg last session">
+  <img src="docs/screenshots/sets.gif" width="31%" alt="Logging three squat sets updates the totals to 25 reps and 1,485 kg, up from 1,420 kg last session, then saving opens the deadlift">
 </p>
 
 ## Logging sets
