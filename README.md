@@ -2,6 +2,12 @@
 
 A phone-first strength training log with a library of reusable programs. The sequence advances when a workout is finished instead of resetting every Monday, so missed days never create makeup work.
 
+<p align="center">
+  <img src="docs/screenshots/plan.png" width="31%" alt="Chest-priority program with Push, Pull and Legs in rotation">
+  <img src="docs/screenshots/train.png" width="31%" alt="Legs is next, with back squat photos, rest guidance and targets">
+  <img src="docs/screenshots/sets.gif" width="31%" alt="Logging three squat sets updates the totals to 25 reps and 1,485 kg, up from 1,420 kg last session">
+</p>
+
 ## Logging sets
 
 In Train, start your workout and enter each set's load and reps. Blank loads with reps count as bodyweight. **Fill remaining targets** fills untouched rows with explicit targets and leaves weight adjustments to you. Add extra sets as needed. Tallies and totals update as you type. Volume uses numeric loads as entered, including per-dumbbell weights, and excludes bodyweight. **Save exercise** confirms the current entries. Edits after saving need another save. Finish the workout to add it to history.
