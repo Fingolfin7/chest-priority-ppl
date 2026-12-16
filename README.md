@@ -104,7 +104,7 @@ The dev server runs at `http://127.0.0.1:4173`, an origin already allowed by Aut
 
 ## Free sessions
 
-In **Train**, choose **Start free session**, then **Add exercise**. Search the shared 876-exercise library by name, muscle or equipment, preview an exercise, and choose **Use this exercise**. Alternatives such as pulldowns and pull-ups are separate choices with their own histories. Programme exercises keep their set/rep prescriptions; other exercises start with editable logging defaults. Targets use the latest logged sets for that exact exercise name. The logger records reps, not timed holds or distances.
+In **Train**, choose **Free session**, then **Add exercise**. Search the shared 876-exercise library by name, muscle or equipment, preview an exercise, and choose **Use this exercise**. Alternatives such as pulldowns and pull-ups are separate choices with their own histories. Programme exercises keep their set/rep prescriptions; other exercises start with editable logging defaults. Targets use the latest logged sets for that exact exercise name. The logger records reps, not timed holds or distances.
 
 **Plan → Choose from exercise library** uses the same catalogue and previews. Choosing a definition keeps that plan row's sets, reps, rest and priority. Type a custom name in a plan or use **Create** in the free-session search. Custom exercises become reusable after saving a plan or finishing a session, and travel with the existing backup/device-sync records.
 

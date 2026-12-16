@@ -25,8 +25,6 @@
 .workout { --workout-accent: var(--push); }
 .training-rail .rail-copy h2 { overflow-wrap: anywhere; font-size: clamp(2.1rem, 6vw, 4.5rem); line-height: 1; text-transform: none; }
 .rail-copy { min-width: 0; }
-.sequence-dots { flex-wrap: wrap; max-width: 380px; }
-.next-picker > div { flex-wrap: wrap; max-width: min(380px, 85vw); width: max-content; }
 .train-workout-tabs { display: flex; overflow-x: auto; gap: 4px; }
 .train-workout-tabs button { flex: 1 0 110px; text-transform: none; }
 .train-workout-tabs button.active { background: var(--push); }

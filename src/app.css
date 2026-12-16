@@ -1044,22 +1044,10 @@ footer p {
   justify-content: space-between;
 }
 
-.rail-main::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--rail-accent);
-}
-
 .rail-copy h2 {
   text-transform: capitalize;
 }
 
-.rail-copy p {
-  color: var(--muted);
-}
-
-.rail-start,
 .rail-live {
   display: grid;
   justify-items: end;
@@ -1073,49 +1061,6 @@ footer p {
 .rail-main .primary-action {
   background: var(--rail-accent);
   border-color: var(--rail-accent);
-}
-
-.sequence-dots {
-  display: flex;
-}
-
-.sequence-dots span {
-  color: var(--muted);
-  background: var(--soft);
-}
-
-.next-picker {
-  position: relative;
-  color: var(--muted);
-}
-
-.next-picker summary {
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.next-picker>div {
-  padding: .35rem;
-  position: absolute;
-  z-index: 4;
-  right: 0;
-  top: calc(100% + .4rem);
-  display: flex;
-  gap: .25rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  box-shadow: 0 8px 24px #18202a24;
-}
-
-.next-picker button {
-  cursor: pointer;
-  color: var(--ink);
-  background: var(--soft);
-  border: 0;
-  border-radius: 4px;
-  text-transform: capitalize;
 }
 
 .finish-panel {
@@ -1642,7 +1587,6 @@ footer p {
   .rail-copy h2 {
     font-size: 3.8rem;
   }
-  .rail-start,
   .rail-live {
     min-width: 0;
     justify-items: stretch;
@@ -1652,13 +1596,6 @@ footer p {
   }
   .rail-main .primary-action {
     width: 100%;
-  }
-  .sequence-dots {
-    justify-content: flex-start;
-  }
-  .next-picker>div {
-    right: auto;
-    left: 0;
   }
   .finish-fields {
     grid-template-columns: 1fr;
@@ -2894,20 +2831,11 @@ footer {
   padding-block: 6px;
 }
 
-.training-rail .sequence-dots {
-  display: none;
-}
-
-.training-rail .rail-copy p {
-  display: none;
-}
-
 .training-rail .rail-main {
   flex-direction: row;
   align-items: center;
 }
 
-.training-rail .rail-start,
 .training-rail .rail-live {
   justify-items: end;
 }
@@ -3093,9 +3021,6 @@ footer {
 .prescription small,
 .priority-badge,
 .optional-divider span,
-.sequence-dots span,
-.next-picker,
-.next-picker button,
 .set-number,
 .history summary {
   letter-spacing: normal;
@@ -3184,10 +3109,6 @@ footer {
   gap: 12px;
 }
 
-.rail-main::before {
-  width: 3px;
-}
-
 .rail-copy .eyebrow {
   font-size: .72rem;
   letter-spacing: 0;
@@ -3207,12 +3128,6 @@ footer {
   letter-spacing: -.025em;
 }
 
-.rail-copy p {
-  margin: 3px 0 0;
-  font-size: .76rem;
-}
-
-.rail-start,
 .rail-live {
   min-width: 0;
   gap: 6px;
@@ -3227,40 +3142,6 @@ footer {
   min-width: 125px;
   min-height: 42px;
   padding-inline: 12px;
-}
-
-.sequence-dots {
-  gap: 4px;
-}
-
-.sequence-dots span {
-  padding: 5px 7px;
-  border-radius: 5px;
-  font: 600 .69rem/1 var(--sans);
-  text-transform: none;
-}
-
-.sequence-dots span.current {
-  color: var(--action-ink);
-  background: var(--rail-accent);
-}
-
-.next-picker {
-  font: 600 .72rem/1 var(--sans);
-}
-
-.next-picker summary {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding-inline: 6px;
-}
-
-.next-picker button {
-  min-width: 64px;
-  min-height: 44px;
-  padding: 8px 10px;
-  font: 600 .75rem/1 var(--sans);
 }
 
 .workout-summary {
@@ -3455,11 +3336,6 @@ footer {
   text-transform: none;
   font-size: .8rem;
   font-weight: 650;
-}
-
-.train-workout-tabs button small {
-  margin-top: 2px;
-  font: 500 .62rem/1.2 var(--sans);
 }
 
 .train-workout-tabs button.active {
@@ -4575,10 +4451,6 @@ footer {
   .rail-copy h2 {
     font-size: 1.2rem;
   }
-  .rail-copy p {
-    font-size: .68rem;
-  }
-  .rail-start,
   .rail-live {
     justify-items: end;
   }
@@ -4587,13 +4459,6 @@ footer {
     min-height: 40px;
     padding-inline: 10px;
     font-size: .75rem;
-  }
-  .sequence-dots span {
-    padding: 4px 5px;
-    font-size: .68rem;
-  }
-  .next-picker {
-    font-size: .72rem;
   }
   .training-phase-note {
     align-items: center;
@@ -4607,9 +4472,6 @@ footer {
   .train-workout-tabs button {
     min-height: 40px;
     font-size: .74rem;
-  }
-  .train-workout-tabs button small {
-    font-size: .66rem;
   }
   .workout-header {
     gap: 8px;
@@ -4875,12 +4737,15 @@ footer {
   --summary-accent: var(--accent-6);
 }
 
-.train-workout-tabs button {
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--workout-accent, transparent) 35%, transparent);
-}
-
-.train-workout-tabs button.active {
-  box-shadow: inset 0 -3px 0 var(--workout-accent, transparent);
+/* The dot marks the next workout, or the one being logged. */
+.train-workout-tabs button > i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  vertical-align: .1em;
+  background: var(--workout-accent, var(--push));
+  border-radius: 50%;
 }
 
 .frequency-card > div span[class*="accent-"] {
@@ -5064,4 +4929,28 @@ html {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Before a workout starts, its title and Start button lead the page. */
+.workout-header:has(> .primary-action) {
+  gap: 12px;
+  padding: 6px 2px 14px;
+}
+
+.workout-header:has(> .primary-action) > div {
+  min-width: 0;
+}
+
+.workout-header:has(> .primary-action) h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.workout-header > .primary-action {
+  flex: none;
+  max-width: 55%;
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: .95rem;
 }
