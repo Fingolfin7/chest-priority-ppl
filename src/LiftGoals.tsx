@@ -44,7 +44,7 @@ function FeaturedGoal({ goal, progress, onEdit }: { goal: LiftGoal; progress: Li
   const tick = (load: number) => start && goalMax > start.max ? (estimatedMax(load, goal.reps) - start.max) / (goalMax - start.max) : null;
   const timing = eta(progress);
   return <article className="lift-goal-card">
-    <div className="lift-goal-head"><div><span className="lift-goal-eyebrow">{goal.exercise}</span><h4>{kg(goal.load)} kg × {goal.reps} <small>goal</small></h4></div><button type="button" className="lift-goal-link" onClick={onEdit}>Edit</button></div>
+    <div className="lift-goal-head"><div><span className="lift-goal-eyebrow">{goal.exercise}</span><h4>{kg(goal.load)} kg × {goal.reps} <small>goal</small></h4></div><button type="button" className="text-action" onClick={onEdit}>Edit</button></div>
     {now && fraction !== null ? <>
       <div className="lift-goal-bar" role="progressbar" aria-label={`${goal.exercise} goal progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(fraction * 100)}>
         <i style={{ width: `${fraction * 100}%` }} />
@@ -142,7 +142,7 @@ export function LiftGoals({ data, history, phase, selected, onChange, onSelectLi
   return <details className="lift-goals lift-collapsible" ref={section} open={expanded} onToggle={(event) => setExpanded(event.currentTarget.open)}>
     <summary><span><h3>Lift goals</h3><small>{glance}</small></span></summary>
     <div className="lift-collapsible-body">
-    {goals.length > 0 && <div className="lift-goals-heading">{!draft && <button type="button" className="lift-goal-link" disabled={full} title={full ? `Up to ${MAX_ACTIVE_LIFT_GOALS} goals at a time` : undefined} onClick={() => open({ exercise: startingLift, load: "", reps: "5", steps: null })}>{full ? `${MAX_ACTIVE_LIFT_GOALS} goals max` : "+ Add goal"}</button>}</div>}
+    {goals.length > 0 && <div className="lift-goals-heading">{!draft && <button type="button" className="text-action" disabled={full} title={full ? `Up to ${MAX_ACTIVE_LIFT_GOALS} goals at a time` : undefined} onClick={() => open({ exercise: startingLift, load: "", reps: "5", steps: null })}>{full ? `${MAX_ACTIVE_LIFT_GOALS} goals max` : "+ Add goal"}</button>}</div>}
     {draft && <GoalEditor draft={draft} data={data} history={history} phase={phase} exercises={exercises} onDraft={setDraft} onSave={save} onCancel={() => setDraft(null)} error={error}
       onDelete={draft.id ? () => { onChange(deleteLiftGoal(data!, draft.id!)); setDraft(null); } : undefined} />}
     {!draft && !goals.length && <div className="lift-goal-card lift-goal-intro"><p>Set a target like <strong>bench 100 kg × 5</strong>. Steps you reach along the way are starred on the lift chart.</p><button type="button" className="lift-goal-primary" onClick={() => open({ exercise: startingLift, load: "", reps: "5", steps: null })}>Set a lift goal</button></div>}

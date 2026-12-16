@@ -23,11 +23,8 @@
 .programme-presets button:hover { border-color: var(--push); }
 .programme-presets button span { color: var(--muted); font-size: .8rem; }
 .workout { --workout-accent: var(--push); }
-.training-rail .rail-copy h2 { overflow-wrap: anywhere; font-size: clamp(2.1rem, 6vw, 4.5rem); line-height: 1; text-transform: none; }
-.rail-copy { min-width: 0; }
 .train-workout-tabs { display: flex; overflow-x: auto; gap: 4px; }
 .train-workout-tabs button { flex: 1 0 110px; text-transform: none; }
-.train-workout-tabs button.active { background: var(--push); }
 .workout-header h2 { text-transform: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (max-width: 650px) {
@@ -61,7 +58,7 @@
 .program-cycle { gap: 5px 12px; padding: 0; list-style: none; margin: 16px 0 8px; }
 .program-cycle li { color: var(--muted); font-size: .88rem; padding: 6px 0; }
 .program-cycle li[aria-current] { color: var(--push); font-weight: 700; border-bottom: 2px solid currentColor; }
-.program-cycle small { font-weight: 500; margin-right: 4px; }
+.program-cycle small { font-size: .75rem; font-weight: 500; margin-right: 4px; }
 .program-tools { position: relative; }
 .program-tools > button { position: absolute; right: 0; top: 0; min-height: 44px; }
 .program-tools summary, .program-notes summary { padding: 13px 0; font-size: .88rem; cursor: pointer; color: var(--push); font-weight: 600; }
@@ -73,7 +70,7 @@
 .program-workouts details > div, .lift-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; font-size: .9rem; }
 .plan-preview-row > span, .lift-line > .lift-title { flex: 1; text-align: left; overflow-wrap: anywhere; }
 .program-workouts b, .lift-line b { white-space: nowrap; font-size: .85rem; font-variant-numeric: tabular-nums; }
-.program-workouts small, .lift-line small { color: var(--muted); font-weight: 400; }
+.program-workouts small, .lift-line small { font-size: .75rem; color: var(--muted); font-weight: 400; }
 .program-builder, .program-builder > * { min-width: 0; }
 .program-notes { margin: 2px 0 14px; }
 .program-notes textarea { resize: vertical; }
@@ -115,7 +112,7 @@
 .program-workouts .plan-preview-row { align-items: center; }
 .plan-preview-row .plan-photos { flex: 0 0 240px; margin: 0; }
 .plan-preview-row .poses { height: 90px; }
-.plan-photos .poses .exercise-image-unavailable { font-size: .72rem; line-height: 1.25; padding: 4px; text-align: center; }
+.plan-photos .poses .exercise-image-unavailable { font-size: .75rem; line-height: 1.25; padding: 4px; text-align: center; }
 @media (max-width: 650px) {
   .plan-thumbnail { width: 48px; height: 40px; }
   .program-workouts .plan-preview-row { flex-wrap: wrap; }

@@ -40,6 +40,8 @@
   --demo-caption: #f0f3ed;
   --demo-caption-ink: #3f4a40;
   --action-ink: #ffffff;
+  --selected: #ffffff;
+  --selected-line: #9fae97;
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--sans);
   --danger: #a3362b;
@@ -86,6 +88,8 @@
   --demo-caption: #202a2e;
   --demo-caption-ink: #d7e4e1;
   --action-ink: #132b25;
+  --selected: #3b4d52;
+  --selected-line: #5a7077;
   --danger: #f0a196;
   --accent-1: #9bddcb;
   --accent-2: #c78970;
@@ -147,7 +151,7 @@ a {
   cursor: pointer;
   background: transparent;
   border: 0;
-  font: 800 .65rem/1 var(--mono);
+  font: 800 .75rem/1 var(--mono);
 }
 
 .primary-nav button i {
@@ -187,7 +191,7 @@ a {
   color: #fff;
   background: var(--pull);
   border-radius: 9px;
-  font-size: .55rem;
+  font-size: .75rem;
 }
 
 
@@ -209,7 +213,7 @@ a {
 .export-panel>span {
   padding: .35rem .4rem .25rem;
   color: var(--muted);
-  font: 700 .57rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   letter-spacing: .03em;
   text-transform: uppercase;
 }
@@ -225,7 +229,7 @@ a {
   background: var(--soft);
   border: 1px solid transparent;
   border-radius: 6px;
-  font: 800 .68rem/1 var(--mono);
+  font: 800 .75rem/1 var(--mono);
   text-align: left;
 }
 
@@ -240,7 +244,7 @@ a {
 
 .export-panel button small {
   color: var(--muted);
-  font-size: .56rem;
+  font-size: .75rem;
   font-weight: 600;
 }
 
@@ -289,7 +293,7 @@ a {
 }
 
 .export-panel button small {
-  font: 500 .65rem/1.3 var(--sans);
+  font: 500 .75rem/1.3 var(--sans);
   text-align: right;
 }
 
@@ -298,7 +302,7 @@ a {
   padding: .2rem .35rem;
   color: var(--muted);
   background: transparent;
-  font-size: .73rem;
+  font-size: .75rem;
 }
 
 .transfer-format {
@@ -306,7 +310,7 @@ a {
   display: grid;
   gap: .35rem;
   color: var(--muted);
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .transfer-format select {
@@ -325,7 +329,7 @@ a {
   gap: .35rem;
   margin: .3rem .35rem;
   color: var(--muted);
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .transfer-paste textarea {
@@ -337,7 +341,7 @@ a {
   background: var(--input);
   border: 1px solid var(--input-line);
   border-radius: 6px;
-  font: 400 .72rem/1.5 var(--mono);
+  font: 400 .75rem/1.5 var(--mono);
 }
 
 main,
@@ -368,7 +372,7 @@ footer {
   color: var(--ink);
   background: var(--soft);
   border-radius: 7px;
-  font: 700 .72rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -405,7 +409,7 @@ footer {
 .workout-tabs button small {
   display: block;
   margin-top: .15rem;
-  font: 500 .65rem/1 var(--mono);
+  font: 500 .75rem/1 var(--mono);
   text-transform: none;
   opacity: .75;
 }
@@ -455,7 +459,7 @@ footer {
 
 .optional-divider p {
   margin: 0;
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .exercise-row {
@@ -504,7 +508,7 @@ footer {
   color: #fff;
   background: #18202ab8;
   border-radius: 50%;
-  font: 700 .64rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   opacity: .75;
   transition: opacity .15s,transform .15s;
 }
@@ -548,18 +552,6 @@ footer {
   right: .55rem;
   bottom: .53rem;
   color: var(--muted);
-}
-
-.priority-badge {
-  padding: .38rem .48rem;
-  border-radius: 4px;
-  font: 800 .56rem/1 var(--mono);
-  letter-spacing: .02em;
-  text-transform: uppercase;
-}
-
-.priority-badge.optional {
-  border: 1px solid var(--line);
 }
 
 .prescription {
@@ -855,7 +847,7 @@ footer p {
   background: #111820d9;
   border: 1px solid #ffffff42;
   border-radius: 7px;
-  font: 700 .68rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -876,7 +868,7 @@ footer p {
     padding-top: 1.5rem;
   }
   .sequence {
-    font-size: .64rem;
+    font-size: .75rem;
   }
   .workout-tabs {
     top: .4rem;
@@ -950,10 +942,6 @@ footer p {
   .exercise-choice {
     margin-left: 0;
   }
-  .priority-badge {
-    grid-column: 2;
-    width: max-content;
-  }
   .prescription,
   .cue,
   .exercise-meta {
@@ -988,19 +976,18 @@ footer p {
 
 .eyebrow {
   color: var(--muted);
-  font: 800 .6rem/1 var(--mono);
+  font: 800 .75rem/1 var(--mono);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
 
 .primary-action,
-.secondary-action,
-.text-action {
+.secondary-action {
   min-height: 42px;
   padding: 0 .9rem;
   cursor: pointer;
   border-radius: 7px;
-  font: 800 .66rem/1 var(--mono);
+  font: 800 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1016,51 +1003,10 @@ footer p {
   border: 1px solid var(--line);
 }
 
-.text-action {
-  min-height: 36px;
-  padding-inline: .45rem;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .primary-action:disabled,
-.secondary-action:disabled,
-.text-action:disabled {
+.secondary-action:disabled {
   cursor: not-allowed;
   opacity: .5;
-}
-
-.training-rail {
-  --rail-accent: var(--push);
-}
-
-.rail-main {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.rail-copy h2 {
-  text-transform: capitalize;
-}
-
-.rail-live {
-  display: grid;
-  justify-items: end;
-}
-
-.rail-live>strong {
-  color: var(--rail-accent);
-  font: 800 clamp(2.3rem,6vw,4.4rem)/1 var(--mono);
-}
-
-.rail-main .primary-action {
-  background: var(--rail-accent);
-  border-color: var(--rail-accent);
 }
 
 .finish-panel {
@@ -1098,7 +1044,7 @@ footer p {
   align-content: start;
   gap: .35rem;
   color: var(--muted);
-  font: 700 .58rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1209,7 +1155,7 @@ footer p {
 }
 
 .empty-chart span {
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .progress-support {
@@ -1228,7 +1174,7 @@ footer p {
 
 .frequency-card>span {
   color: var(--muted);
-  font: 700 .6rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1257,7 +1203,7 @@ footer p {
   color: var(--muted);
   background: var(--soft);
   border-radius: 5px;
-  font: 700 .58rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1272,7 +1218,7 @@ footer p {
 }
 
 .empty-progress span {
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .modal-backdrop {
@@ -1320,7 +1266,7 @@ footer p {
   background: var(--soft);
   border: 1px solid var(--line);
   border-radius: 7px;
-  font: 700 .62rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1378,7 +1324,7 @@ footer p {
 .autumn-subprojects legend {
   padding: 0 .25rem;
   color: var(--muted);
-  font: 700 .7rem/1.2 var(--mono);
+  font: 700 .75rem/1.2 var(--mono);
 }
 
 .autumn-subproject-list {
@@ -1409,7 +1355,7 @@ footer p {
 .autumn-project p {
   margin: 0;
   color: var(--muted);
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .autumn-project p.error {
@@ -1433,7 +1379,7 @@ footer p {
   color: var(--muted);
   background: var(--soft);
   border-radius: 4px;
-  font: 700 .58rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
 }
 
 .pending-sync article {
@@ -1457,7 +1403,7 @@ footer p {
 
 .pending-sync article small {
   color: var(--muted);
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .pending-sync article>button {
@@ -1468,7 +1414,7 @@ footer p {
   background: var(--legs);
   border: 0;
   border-radius: 6px;
-  font: 800 .6rem/1 var(--mono);
+  font: 800 .75rem/1 var(--mono);
   text-transform: uppercase;
 }
 
@@ -1483,7 +1429,7 @@ footer p {
 .pending-sync summary {
   cursor: pointer;
   color: var(--muted);
-  font: 600 .58rem/1 var(--mono);
+  font: 600 .75rem/1 var(--mono);
 }
 
 .pending-sync pre {
@@ -1494,7 +1440,7 @@ footer p {
   color: var(--ink);
   background: var(--soft);
   border-radius: 6px;
-  font: 600 .62rem/1.5 var(--mono);
+  font: 600 .75rem/1.5 var(--mono);
   white-space: pre-wrap;
 }
 
@@ -1507,7 +1453,7 @@ footer p {
 .connection-advanced summary {
   cursor: pointer;
   color: var(--muted);
-  font: 700 .62rem/1 var(--mono);
+  font: 700 .75rem/1 var(--mono);
 }
 
 .connection-advanced[open] {
@@ -1527,9 +1473,6 @@ footer p {
   }
   .primary-nav button {
     min-width: 78px;
-  }
-  .rail-main {
-    min-height: 170px;
   }
   .finish-panel {
     grid-template-columns: 1fr;
@@ -1574,28 +1517,6 @@ footer p {
   }
   .primary-nav button {
     min-width: 0;
-  }
-  .training-rail {
-    margin-top: 1rem;
-  }
-  .rail-main {
-    padding: 1.15rem 1rem 1.15rem 1.3rem;
-    align-items: stretch;
-    flex-direction: column;
-    gap: 1.2rem;
-  }
-  .rail-copy h2 {
-    font-size: 3.8rem;
-  }
-  .rail-live {
-    min-width: 0;
-    justify-items: stretch;
-  }
-  .rail-live>strong {
-    font-size: 3rem;
-  }
-  .rail-main .primary-action {
-    width: 100%;
   }
   .finish-fields {
     grid-template-columns: 1fr;
@@ -1669,26 +1590,6 @@ footer p {
 .finish-summary span {
   color: var(--muted);
   font: 700 .78rem/1 var(--mono);
-}
-
-.finish-warning {
-  margin-top: .55rem;
-  padding: .6rem .7rem;
-  background: var(--pull-soft);
-  border-left: 3px solid var(--pull);
-  border-radius: 5px;
-}
-
-.finish-warning p {
-  color: var(--pull-soft-ink);
-  font-weight: 700;
-}
-
-.finish-warning small {
-  display: block;
-  margin-top: .25rem;
-  color: var(--muted);
-  font-size: .68rem;
 }
 
 @media (max-width:520px) {
@@ -2402,7 +2303,7 @@ footer p {
 
 .trend-star text {
   fill: var(--accent-5);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -2414,7 +2315,7 @@ footer p {
 
 .trend-target text {
   fill: var(--accent-5);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -2575,7 +2476,7 @@ footer p {
     font-size: .8rem;
   }
   .trend-axis-label {
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .primary-nav button {
     min-width: 0;
@@ -2794,8 +2695,9 @@ footer {
 
 .workout-tabs.progress-tabs button.active,
 .workout-tabs.train-workout-tabs button.active {
-  background: var(--surface);
+  background: var(--selected);
   color: var(--ink);
+  box-shadow: 0 0 0 1px var(--selected-line);
 }
 
 .progress-support .frequency-card {
@@ -2830,20 +2732,6 @@ footer {
   padding-block: 6px;
 }
 
-.training-rail .rail-main {
-  flex-direction: row;
-  align-items: center;
-}
-
-.training-rail .rail-live {
-  justify-items: end;
-}
-
-.training-rail .rail-main .primary-action {
-  width: auto;
-  text-transform: none;
-}
-
 @media (max-width: 850px) {
   .app-header .header-actions {
     grid-column: 2;
@@ -2854,13 +2742,6 @@ footer {
 @media (max-width: 720px) {
   .app-header {
     grid-template-rows: auto;
-  }
-  .training-rail .rail-live {
-    grid-template-columns: auto auto;
-    align-items: center;
-  }
-  .training-rail .rail-live .text-action {
-    grid-column: 2;
   }
   .training-phase-note {
     margin-block: 2px;
@@ -3000,7 +2881,6 @@ footer {
 .eyebrow,
 .primary-action,
 .secondary-action,
-.text-action,
 .modal-close,
 .lightbox-close,
 .pending-sync article > button,
@@ -3018,7 +2898,6 @@ footer {
 .next-step span,
 .previous-session span,
 .prescription small,
-.priority-badge,
 .optional-divider span,
 .set-number,
 .history summary {
@@ -3039,14 +2918,13 @@ footer {
   font-size: .84rem;
 }
 
-.text-action,
 .modal-close,
-.connection-advanced summary {
+.connection-advanced summary{
   font-size: .8rem;
 }
 
 .eyebrow {
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .finish-fields label,
@@ -3093,56 +2971,6 @@ footer {
   border-color: var(--push);
 }
 
-.training-rail {
-  margin: 16px 0 8px;
-  overflow: visible;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: none;
-}
-
-.rail-main {
-  min-height: 0;
-  padding: 12px 14px 12px 16px;
-  gap: 12px;
-}
-
-.rail-copy .eyebrow {
-  font-size: .72rem;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.rail-copy h2 {
-  margin: 2px 0 0;
-  font-size: 1.42rem;
-  line-height: 1.18;
-  letter-spacing: -.025em;
-}
-
-.app-header + main .training-rail .rail-copy h2 {
-  font-size: 1.42rem;
-  line-height: 1.18;
-  letter-spacing: -.025em;
-}
-
-.rail-live {
-  min-width: 0;
-  gap: 6px;
-}
-
-.rail-live > strong {
-  font-size: 1.05rem;
-  letter-spacing: 0;
-}
-
-.rail-main .primary-action {
-  min-width: 125px;
-  min-height: 42px;
-  padding-inline: 12px;
-}
-
 .workout-summary {
   --summary-accent: var(--push);
   margin: 16px 0 8px;
@@ -3174,11 +3002,6 @@ footer {
   letter-spacing: -.02em;
 }
 
-.summary-heading .text-action {
-  min-height: 44px;
-  flex-shrink: 0;
-}
-
 .summary-stats {
   margin: 0;
   display: grid;
@@ -3195,7 +3018,7 @@ footer {
 
 .summary-stats dt {
   color: var(--muted);
-  font-size: .74rem;
+  font-size: .75rem;
 }
 
 .summary-stats dd {
@@ -3242,7 +3065,7 @@ footer {
 
 .summary-goals span {
   color: var(--accent-5);
-  font-size: .66rem;
+  font-size: .75rem;
   font-weight: 750;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -3295,10 +3118,6 @@ footer {
   min-height: 34px;
   margin: 4px 0 8px;
   font-size: .75rem;
-}
-
-.training-phase-note .text-action {
-  min-height: 44px;
 }
 
 .training-phase-note.has-free-start {
@@ -3363,7 +3182,7 @@ footer {
 }
 
 .workout-header > span {
-  font: 600 .7rem/1.3 var(--sans);
+  font: 600 .75rem/1.3 var(--sans);
   text-transform: none;
 }
 
@@ -3373,7 +3192,7 @@ footer {
 }
 
 .optional-divider span {
-  font: 650 .74rem/1 var(--sans);
+  font: 650 .75rem/1 var(--sans);
   text-transform: none;
 }
 
@@ -3398,7 +3217,7 @@ footer {
   min-height: 70px;
   padding: 9px 11px;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) minmax(72px, auto) auto 16px;
+  grid-template-columns: 30px minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 9px;
   cursor: pointer;
@@ -3443,7 +3262,7 @@ footer {
 .checklist-copy small {
   overflow: hidden;
   color: var(--muted);
-  font-size: .72rem;
+  font-size: .75rem;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3458,7 +3277,7 @@ footer {
 
 .checklist-target small {
   color: var(--muted);
-  font-size: .64rem;
+  font-size: .75rem;
 }
 
 .checklist-target strong {
@@ -3466,24 +3285,6 @@ footer {
   font-size: .82rem;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.exercise-checklist-row > .priority-badge {
-  padding: 5px 6px;
-  font: 600 .63rem/1 var(--sans);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.priority-badge.must {
-  color: var(--action-ink);
-  background: var(--workout-accent);
-}
-
-.priority-badge.optional {
-  color: var(--muted);
-  background: var(--soft-2);
-  border-color: var(--line);
 }
 
 .checklist-chevron {
@@ -3544,7 +3345,7 @@ footer {
 .demo-strip figcaption {
   height: 30px;
   padding: 7px 9px;
-  font: 600 .68rem/1 var(--sans);
+  font: 600 .75rem/1 var(--sans);
 }
 
 .image-source {
@@ -3552,7 +3353,7 @@ footer {
   display: inline-flex;
   align-items: center;
   padding: 0 8px;
-  font: 500 .7rem/1 var(--sans);
+  font: 500 .75rem/1 var(--sans);
 }
 
 .exercise-info {
@@ -3588,7 +3389,7 @@ footer {
 }
 
 .prescription small {
-  font: 500 .72rem/1 var(--sans);
+  font: 500 .75rem/1 var(--sans);
   text-transform: none;
 }
 
@@ -3608,7 +3409,7 @@ footer {
   padding: 5px 7px;
   background: var(--soft-2);
   border-radius: 5px;
-  font: 500 .69rem/1.2 var(--sans);
+  font: 500 .75rem/1.2 var(--sans);
 }
 
 .set-tracker {
@@ -3626,7 +3427,7 @@ footer {
 }
 
 .tracker-heading p {
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .previous-session {
@@ -3634,7 +3435,7 @@ footer {
 }
 
 .previous-session span {
-  font: 600 .68rem/1 var(--sans);
+  font: 600 .75rem/1 var(--sans);
   text-transform: none;
 }
 
@@ -3658,13 +3459,13 @@ footer {
 }
 
 .set-number small {
-  font-size: .64rem;
+  font-size: .75rem;
 }
 
 .set-entry label {
   gap: 5px;
   color: var(--muted);
-  font: 550 .73rem/1.15 var(--sans);
+  font: 550 .75rem/1.15 var(--sans);
   text-transform: none;
 }
 
@@ -3676,7 +3477,7 @@ footer {
 
 .set-entry label em {
   color: var(--target-label);
-  font-size: .72rem;
+  font-size: .75rem;
   font-weight: 700;
 }
 
@@ -3704,7 +3505,7 @@ footer {
 }
 
 .next-step span {
-  font: 600 .7rem/1 var(--sans);
+  font: 600 .75rem/1 var(--sans);
   text-transform: none;
 }
 
@@ -3733,7 +3534,7 @@ footer {
 }
 
 .save-message {
-  font-size: .74rem;
+  font-size: .75rem;
 }
 
 .history {
@@ -3741,15 +3542,16 @@ footer {
 }
 
 .history summary {
-  min-height: 38px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  font: 600 .76rem/1.2 var(--sans);
+  color: var(--push-soft-ink);
+  font: 600 .85rem/1.2 var(--sans);
 }
 
 .history li {
   grid-template-columns: 75px minmax(0, 1fr);
-  font: 500 .72rem/1.35 var(--sans);
+  font: 500 .75rem/1.35 var(--sans);
 }
 
 .notes {
@@ -3837,7 +3639,7 @@ footer {
 .journey-context {
   margin: 0;
   color: var(--muted);
-  font-size: .74rem;
+  font-size: .75rem;
 }
 
 .journey-reading {
@@ -3908,7 +3710,7 @@ footer {
 
 .body-averages span,
 .body-averages small {
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .body-averages strong {
@@ -3936,7 +3738,7 @@ footer {
 
 .trend-summary small,
 .trend-readout small {
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 .trend-plot {
@@ -3958,11 +3760,11 @@ footer {
 }
 
 .trend-readout time {
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .trend-footer {
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .body-overview-measurements,
@@ -3998,7 +3800,7 @@ footer {
 
 .measurement-snapshot span,
 .measurement-snapshot time {
-  font-size: .66rem;
+  font-size: .75rem;
 }
 
 .measurement-snapshot strong {
@@ -4006,7 +3808,7 @@ footer {
 }
 
 .measurement-snapshot strong small {
-  font-size: .63rem;
+  font-size: .75rem;
 }
 
 .progress-link-row {
@@ -4036,7 +3838,7 @@ footer {
 
 .progress-link-row small {
   color: var(--muted);
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .progress-link-row > span:last-child {
@@ -4074,7 +3876,7 @@ footer {
 
 .overview-phase p,
 .overview-phase small {
-  font-size: .73rem;
+  font-size: .75rem;
 }
 
 .overview-phase .phase-progress-stats {
@@ -4086,12 +3888,12 @@ footer {
 }
 
 .phase-progress-stats span {
-  font-size: .68rem;
+  font-size: .75rem;
 }
 
 .phase-lift-changes p {
   padding: 5px 0;
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .overview-photos h3 {
@@ -4116,7 +3918,7 @@ footer {
 
 .progress-storage-note {
   margin: 2px 0 10px;
-  font-size: .69rem;
+  font-size: .75rem;
 }
 
 .lift-analysis {
@@ -4210,11 +4012,11 @@ footer {
 }
 
 .photo-card-details strong {
-  font-size: .7rem;
+  font-size: .75rem;
 }
 
 .photo-card-details span {
-  font-size: .65rem;
+  font-size: .75rem;
 }
 
 .photo-backup-accordion {
@@ -4323,7 +4125,7 @@ footer {
 }
 
 footer {
-  font-size: .72rem;
+  font-size: .75rem;
 }
 
 @media (min-width: 900px) {
@@ -4393,7 +4195,7 @@ footer {
     flex-direction: column;
     gap: 2px;
     border-radius: 7px;
-    font-size: .7rem;
+    font-size: .75rem;
     line-height: 1.1;
   }
   .primary-nav button svg {
@@ -4428,9 +4230,6 @@ footer {
   .utility-menu-panel {
     top: calc(100% + 6px);
   }
-  .training-rail {
-    margin: 10px 0 6px;
-  }
   .workout-summary {
     margin-top: 10px;
     padding: 12px;
@@ -4441,36 +4240,13 @@ footer {
   .summary-stats dd {
     font-size: 1rem;
   }
-  .rail-main {
-    padding: 10px 11px 10px 13px;
-  }
-  .rail-copy .eyebrow {
-    font-size: .72rem;
-  }
-  .rail-copy h2 {
-    font-size: 1.2rem;
-  }
-  .rail-live {
-    justify-items: end;
-  }
-  .rail-main .primary-action {
-    min-width: 0;
-    min-height: 40px;
-    padding-inline: 10px;
-    font-size: .75rem;
-  }
   .training-phase-note {
     align-items: center;
-    font-size: .68rem;
-  }
-  .training-phase-note .text-action {
-    min-height: 44px;
-    padding-inline: 6px;
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .train-workout-tabs button {
     min-height: 40px;
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .workout-header {
     gap: 8px;
@@ -4480,10 +4256,10 @@ footer {
   }
   .workout-header p {
     max-width: 230px;
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .workout-header > span {
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .optional-divider {
     flex-wrap: wrap;
@@ -4498,25 +4274,22 @@ footer {
     grid-template-columns: 27px minmax(0, 1fr) auto 15px;
     gap: 7px;
   }
-  .exercise-checklist-row > .priority-badge {
-    display: none;
-  }
   .checklist-mark {
     width: 25px;
     height: 25px;
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .checklist-copy strong {
     font-size: .86rem;
   }
   .checklist-copy small {
-    font-size: .72rem;
+    font-size: .75rem;
   }
   .checklist-target {
     max-width: 120px;
   }
   .checklist-target small {
-    font-size: .66rem;
+    font-size: .75rem;
   }
   .checklist-target strong {
     overflow: hidden;
@@ -4544,7 +4317,7 @@ footer {
   .demo-strip figcaption {
     height: 30px;
     padding: 6px 7px;
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .prescription strong {
     font-size: 1.05rem;
@@ -4557,7 +4330,7 @@ footer {
   }
   .exercise-meta span {
     padding: 4px 6px;
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .set-tracker {
     margin-top: 9px;
@@ -4570,26 +4343,26 @@ footer {
     font-size: .84rem;
   }
   .tracker-heading p {
-    font-size: .72rem;
+    font-size: .75rem;
   }
   .previous-session {
     max-width: 52%;
   }
   .previous-session strong {
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .set-entry {
     grid-template-columns: 38px minmax(0, 1fr) minmax(76px, .82fr);
     gap: 6px;
   }
   .set-number {
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .set-entry label {
-    font-size: .72rem;
+    font-size: .75rem;
   }
   .set-entry label em {
-    font-size: .74rem;
+    font-size: .75rem;
   }
   .set-entry input {
     height: 53px;
@@ -4657,10 +4430,10 @@ footer {
   }
   .photo-compare-item h4 {
     padding: 6px;
-    font-size: .7rem;
+    font-size: .75rem;
   }
   .photo-compare-item time {
-    font-size: .64rem;
+    font-size: .75rem;
   }
   .photo-add-fields {
     grid-template-columns: 1fr;
@@ -4698,41 +4471,35 @@ footer {
   }
 }
 
-/* Workout accents. Kept last so they override the neutral defaults on the rail,
-   workout cards and summary. */
+/* Workout accents. Kept last so they override the neutral defaults.
+   They only mark which workout is which; buttons always use the app accent. */
 .accent-1 {
   --workout-accent: var(--accent-1);
-  --rail-accent: var(--accent-1);
   --summary-accent: var(--accent-1);
 }
 
 .accent-2 {
   --workout-accent: var(--accent-2);
-  --rail-accent: var(--accent-2);
   --summary-accent: var(--accent-2);
 }
 
 .accent-3 {
   --workout-accent: var(--accent-3);
-  --rail-accent: var(--accent-3);
   --summary-accent: var(--accent-3);
 }
 
 .accent-4 {
   --workout-accent: var(--accent-4);
-  --rail-accent: var(--accent-4);
   --summary-accent: var(--accent-4);
 }
 
 .accent-5 {
   --workout-accent: var(--accent-5);
-  --rail-accent: var(--accent-5);
   --summary-accent: var(--accent-5);
 }
 
 .accent-6 {
   --workout-accent: var(--accent-6);
-  --rail-accent: var(--accent-6);
   --summary-accent: var(--accent-6);
 }
 
@@ -4845,16 +4612,11 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Primary buttons: the app accent everywhere, the workout's own colour on Train. */
+/* Primary buttons: one colour everywhere. */
 .primary-action {
   color: var(--action-ink);
   background: var(--push);
   border-color: var(--push);
-}
-
-.train-view .primary-action {
-  background: var(--workout-accent, var(--push));
-  border-color: var(--workout-accent, var(--push));
 }
 
 /* Data & backup opens as a dialog instead of a dropdown buried in More. */
@@ -4880,7 +4642,7 @@ html {
 .data-dialog .export-panel button,
 .data-dialog .data-workout-panel button { font-size: .88rem; }
 .data-dialog .export-panel button small,
-.data-dialog .data-workout-panel button small { font-size: .74rem; }
+.data-dialog .data-workout-panel button small { font-size: .75rem; }
 .data-dialog .data-workout-panel h2 { font: 750 1rem/1.3 var(--sans); }
 @media (max-width: 520px) {
   .data-dialog-heading { padding: 1.1rem 1rem .3rem; padding-right: 6.5rem; }
@@ -4914,7 +4676,7 @@ html {
 .trend-legend i.raw { height: 1.5px; opacity: .5; }
 .trend-legend i + i, .trend-legend i:not(:first-child) { margin-left: 6px; }
 .trend-axis-label { flex-wrap: wrap; row-gap: 4px; }
-.trend-readout b em { display: block; margin-top: 2px; color: var(--muted); font: 600 .74rem/1.2 var(--sans); text-align: right; }
+.trend-readout b em { display: block; margin-top: 2px; color: var(--muted); font: 600 .75rem/1.2 var(--sans); text-align: right; }
 .trend-inspector { flex-wrap: nowrap; }
 .trend-inspector .trend-readout { order: 0; flex-basis: auto; }
 .trend-inspector > button { flex: 0 0 44px; width: 44px; min-height: 44px; font-size: 1.4rem; }
@@ -4952,4 +4714,103 @@ html {
   min-height: 44px;
   padding-inline: 18px;
   font-size: .95rem;
+}
+
+/* The bar for a workout in progress stays under the header while logging. */
+.training-rail {
+  position: sticky;
+  top: calc(var(--header-height, 68px) - 1px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 4px 12px #0000001a;
+}
+
+.training-rail h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font: 700 1rem/1.3 var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.training-rail h2::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  vertical-align: .08em;
+  background: var(--workout-accent, var(--push));
+  border-radius: 50%;
+}
+
+.training-rail > strong {
+  font: 650 1.05rem/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.training-rail .primary-action {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: .88rem;
+}
+
+.training-phase-actions {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+}
+
+/* Opening an exercise scrolls it to just below the sticky bars. */
+.exercise-row {
+  scroll-margin: calc(var(--header-height, 68px) + 10px) 0 calc(80px + env(safe-area-inset-bottom));
+}
+
+.train-view.logging .exercise-row {
+  scroll-margin-top: calc(var(--header-height, 68px) + 72px);
+}
+
+.finish-missing {
+  margin-top: .75rem;
+  padding: .7rem .75rem;
+  background: var(--soft-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.finish-missing p { margin: .15rem 0; }
+.finish-missing small { color: var(--muted); font-size: .8rem; }
+
+/* Text links: one style, and tall enough to tap. */
+.text-action {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+  color: var(--push-soft-ink);
+  background: none;
+  border: 0;
+  font: 600 .85rem/1.3 var(--sans);
+  text-decoration: none;
+}
+
+.text-action:hover { text-decoration: underline; text-underline-offset: 3px; }
+.text-action:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+.text-action.danger-action { color: var(--danger); }
+
+/* A choice between exercises is a selection, not an action. */
+.exercise-choice button.selected {
+  color: var(--push-soft-ink);
+  background: var(--push-soft);
+  border-color: var(--push);
 }

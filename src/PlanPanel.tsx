@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useState, type FormEvent } from "react";
+import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
 import { currentPhase, programLibrary, newPhase, phaseSequence, phaseProgramId, phaseProgramName, validatePlanExercises, type PlanExercise, type PlanState, type PlanWorkouts, type TrainingPhase } from "./planModel";
 import { programPreset, type ProgramPreset } from "./defaultPlan";
 import { exerciseImageSources, exerciseCatalog, exerciseDefinition, exerciseFromDefinition, rememberedExercises } from "./exerciseLibrary";
@@ -198,8 +198,8 @@ function WorkoutList({ plan }: { plan: TrainingPhase }) {
 
 const displayDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-export function PlanPanel({ state, sessions, activePhase, queued, onSave }: {
-  state: PlanState; sessions: CompletedWorkout[]; activePhase?: string; queued: WorkoutKey; onSave: (state: PlanState) => string;
+export function PlanPanel({ state, sessions, activePhase, queued, onSave, notes }: {
+  state: PlanState; sessions: CompletedWorkout[]; activePhase?: string; queued: WorkoutKey; onSave: (state: PlanState) => string; notes?: ReactNode;
 }) {
   const [editor, setEditor] = useState<{ template: TrainingPhase; creating: boolean } | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -262,5 +262,6 @@ export function PlanPanel({ state, sessions, activePhase, queued, onSave }: {
           </details>
         </div>
       </article>)}
+    {notes}
   </section>;
 }

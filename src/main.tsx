@@ -1,4 +1,4 @@
-import { Fragment, StrictMode, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Fragment, StrictMode, useEffect, useLayoutEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { initializeCloudPhotoBackup } from "./cloudPhotoBackup";
 import { startCloudRecordsBackup } from "./cloudRecordsBackup";
@@ -15,7 +15,8 @@ import type { SyncSnapshot } from "./peerSyncModel";
 import { parseBackupText } from "./transfer";
 import { pruneCompletedDrafts, type DraftMap } from "./drafts";
 import { canonicalizeHistory, type HistoryMap, type SavedSession, type SetEntry } from "./historyMigration";
-import { nextStep, setTarget } from "./progression";
+import { describeTarget, nextStep, setTarget } from "./progression";
+import { setsSummary } from "./progressModel";
 import {
   WORKOUT_SEQUENCE, addWorkoutToHistory, completeWorkout, createActiveWorkout, elapsedLabel,
   migrateLegacyHistory, selectedExerciseSets, sessionsInLastDays, workoutDurationMinutes,
@@ -79,7 +80,7 @@ const AUTUMN_RETRY_DAYS = 3;
 type ExerciseCheckpoint = { workoutId: string; fingerprint: string };
 type CheckpointMap = Record<string, ExerciseCheckpoint>;
 type SaveResult = { ok: boolean; message: string };
-type FinishSummary = { exerciseCount: number; exerciseTotal: number; setCount: number; missingMust: string[]; unsaved: string[] };
+type FinishSummary = { exerciseCount: number; exerciseTotal: number; setCount: number; missingMust: string[] };
 
 function readStored<T>(key: string, fallback: T): T {
   const value = localStorage.getItem(key);
@@ -100,7 +101,6 @@ function exerciseFingerprint(entries: SetEntry[]) {
 
 function setRange(value: string) { const values = value.match(/\d+/g)?.map(Number) ?? [1]; return { min: values[0], max: values.at(-1) ?? values[0] }; }
 const setLabel = (entry: SetEntry) => `${entry.load.trim() || "BW"} × ${entry.reps}`;
-function formatSession(session: SavedSession) { return session.sets.map(setLabel).join(" · "); }
 
 const workouts = defaultWorkouts;
 
@@ -138,15 +138,14 @@ function WorkoutClock({ startedAt, endedAt }: { startedAt: string; endedAt?: str
   return <strong aria-label={`Elapsed time ${label}`}>{label}</strong>;
 }
 
-// The bar above a workout in progress. Before one starts, Start sits beside the viewed workout's title.
-function TrainingRail({ active, accent, finishEndedAt, finishing, onFinish, onCancel }: {
-  active: ActiveWorkout; accent: string; finishEndedAt?: string; finishing: boolean; onFinish: () => void; onCancel: () => void;
+// Stays at the top of the screen while logging. Before a workout starts, Start sits beside the viewed workout's title.
+function TrainingRail({ active, accent, finishEndedAt, finishing, onFinish }: {
+  active: ActiveWorkout; accent: string; finishEndedAt?: string; finishing: boolean; onFinish: () => void;
 }) {
-  return <section className={`training-rail ${active.workout} ${accent}`} aria-labelledby="training-title">
-    <div className="rail-main">
-      <div className="rail-copy"><span className="eyebrow">Workout in progress</span><h2 id="training-title">{workoutLabel(active.workout, active.training)}</h2></div>
-      <div className="rail-live"><WorkoutClock startedAt={active.startedAt} endedAt={finishEndedAt} /><button className="primary-action" type="button" onClick={onFinish} disabled={finishing}>Finish workout</button><button className="text-action" type="button" onClick={onCancel}>Cancel</button></div>
-    </div>
+  return <section className={`training-rail ${active.workout} ${accent}`} aria-label={`${workoutLabel(active.workout, active.training)} in progress`}>
+    <h2>{workoutLabel(active.workout, active.training)}</h2>
+    <WorkoutClock startedAt={active.startedAt} endedAt={finishEndedAt} />
+    {!finishing && <button className="primary-action" type="button" onClick={onFinish}>Finish workout</button>}
   </section>;
 }
 
@@ -184,14 +183,13 @@ function WorkoutSummary({ session, history, liftGoals, autumnReady, onSync, onCo
 function FinishWorkout({ workout, bodyweight, note, error, summary, free, onBodyweight, onNote, onBack, onSave }: {
   workout: WorkoutKey; bodyweight: string; note: string; error: string; summary: FinishSummary; free?: boolean; onBodyweight: (value: string) => void; onNote: (value: string) => void; onBack: () => void; onSave: () => void;
 }) {
-  const warnings = [...(summary.missingMust.length ? [`No sets entered for ${summary.missingMust.join(", ")}.`] : []), ...(summary.unsaved.length ? [`Unsaved changes in ${summary.unsaved.join(", ")}.`] : [])];
-  return <section className="finish-panel" aria-labelledby="finish-title"><div><span className="eyebrow">Finish {workout}</span><h2 id="finish-title">Close the session</h2><p>{free ? "Review your sets before saving. Your programme sequence stays where it is." : "Review what the app detected before saving and advancing."}</p><div className="finish-summary"><strong>{summary.exerciseCount} of {summary.exerciseTotal} exercises</strong><span>{summary.setCount} work set{summary.setCount === 1 ? "" : "s"}</span></div>{warnings.length > 0 && <div className="finish-warning" role="status">{warnings.map((warning) => <p key={warning}>{warning}</p>)}<small>A shortened workout is allowed. Save only if this count is right.</small></div>}</div><div className="finish-fields"><label><span>Bodyweight</span><div><input value={bodyweight} onChange={(event) => onBodyweight(event.target.value)} inputMode="decimal" placeholder="64.6" /><small>kg</small></div></label><label><span>Session note</span><textarea value={note} onChange={(event) => onNote(event.target.value)} rows={3} placeholder="How it felt, anything unusual…" /></label></div>{error && <p className="form-error" role="alert">{error}</p>}<div className="finish-actions"><button type="button" className="primary-action" onClick={onSave}>Save workout</button><button type="button" className="secondary-action" onClick={onBack}>Keep training</button></div></section>;
+  return <section className="finish-panel" aria-labelledby="finish-title"><div><h2 id="finish-title">Finish {workout}</h2><p>{free ? "Every set you entered is included. Your program order stays where it is." : "Every set you entered is included."}</p><div className="finish-summary"><strong>{summary.exerciseCount} of {summary.exerciseTotal} exercises</strong><span>{summary.setCount} work set{summary.setCount === 1 ? "" : "s"}</span></div>{summary.missingMust.length > 0 && <div className="finish-missing" role="status"><strong>Must-do lifts without sets</strong><p>{summary.missingMust.join(", ")}</p><small>You can still finish, or keep training to add them.</small></div>}</div><div className="finish-fields"><label><span>Bodyweight</span><div><input value={bodyweight} onChange={(event) => onBodyweight(event.target.value)} inputMode="decimal" placeholder="64.6" /><small>kg</small></div></label><label><span>Session note</span><textarea value={note} onChange={(event) => onNote(event.target.value)} rows={3} placeholder="How it felt, anything unusual…" /></label></div>{error && <p className="form-error" role="alert">{error}</p>}<div className="finish-actions"><button type="button" className="primary-action" onClick={onSave}>Save workout</button><button type="button" className="secondary-action" onClick={onBack}>Keep training</button></div></section>;
 }
 
 const volumeLabel = (kg: number | null) => kg === null ? "—" : `${kg.toLocaleString("en", { maximumFractionDigits: 2 })} kg`;
 
-function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled, paused, checked, expanded, onToggle, onChoiceChange, onDraftChange, onSave }: {
-  exercise: Exercise; index: number; onOpen: (image: LightboxImage) => void; history: SavedSession[]; draft: SetEntry[]; enabled: boolean; paused?: boolean; checked: boolean; expanded: boolean; onToggle: () => void; onDraftChange: (entries: SetEntry[]) => void; onSave: (entries: SetEntry[]) => SaveResult;
+function ExerciseRow({ slot, exercise, index, choice, onOpen, history, draft, enabled, paused, checked, expanded, onToggle, onChoiceChange, onDraftChange, onSave }: {
+  slot: string; exercise: Exercise; index: number; onOpen: (image: LightboxImage) => void; history: SavedSession[]; draft: SetEntry[]; enabled: boolean; paused?: boolean; checked: boolean; expanded: boolean; onToggle: () => void; onDraftChange: (entries: SetEntry[]) => void; onSave: (entries: SetEntry[]) => SaveResult;
   choice?: { slot: string; options: string[]; selected: string }; onChoiceChange?: (slot: string, exercise: string) => void;
 }) {
   const [message, setMessage] = useState("");
@@ -216,9 +214,9 @@ function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled,
     setMessage(result.ok ? "" : result.message);
   };
   const firstTarget = targets[0];
-  const summary = checked ? `Saved · ${selectedExerciseSets(entries).sets.map(setLabel).join(" · ")}` :
-    previous ? `Last · ${formatSession(previous)}` : `${exercise.sets} sets · ${exercise.reps} reps`;
-  return <article className={`exercise-row ${exercise.priority} ${enabled ? "logging" : "reference"} ${expanded ? "expanded" : "collapsed"}`}>
+  const summary = checked ? `Saved · ${setsSummary(selectedExerciseSets(entries).sets)}` :
+    previous ? `Last · ${setsSummary(previous.sets)}` : `${exercise.sets} sets · ${exercise.reps} reps`;
+  return <article data-slot={slot} className={`exercise-row ${exercise.priority} ${enabled ? "logging" : "reference"} ${expanded ? "expanded" : "collapsed"}`}>
     <button className="exercise-checklist-row" type="button" aria-expanded={expanded} onClick={onToggle}>
       <span className={`checklist-mark ${checked ? "saved" : ""}`} aria-hidden="true">{checked ? "✓" : index + 1}</span>
       <span className="checklist-copy"><strong>{exercise.name}</strong>
@@ -229,16 +227,15 @@ function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled,
           <i className={hasReps(entry) ? "filled" : i === nextEmpty && enabled ? "next" : ""} key={i} />)}</span>
         {entered} of {entries.length} logged
       </span> : <>
-        {firstTarget && <span className="checklist-target"><small>Target</small><strong>{firstTarget.load} × {firstTarget.reps}</strong></span>}
-        <span className={`priority-badge ${exercise.priority}`}>{exercise.priority === "must" ? "Must do" : "If time"}</span>
+        {firstTarget && !checked && <span className="checklist-target"><small>{describeTarget(firstTarget).label}</small><strong>{describeTarget(firstTarget).text}</strong></span>}
         <span className="checklist-chevron" aria-hidden="true">+</span>
       </>}
     </button>
     {expanded && <div className="exercise-detail">
-      {visibleDemos.length > 0 && <div className={`demo-grid ${visibleDemos.length > 1 ? "has-options" : ""}`}>
-        {visibleDemos.map(demo => <DemoStrip key={demo.slug} demo={demo} exercise={exercise.name} onOpen={onOpen} />)}
-      </div>}
       <div className="exercise-info">
+        {visibleDemos.length > 0 && <div className={`demo-grid ${visibleDemos.length > 1 ? "has-options" : ""}`}>
+          {visibleDemos.map(demo => <DemoStrip key={demo.slug} demo={demo} exercise={exercise.name} onOpen={onOpen} />)}
+        </div>}
         {choice && <div className="exercise-choice"><span>Choose for this session</span>
           <div role="radiogroup" aria-label={`Choose an exercise for ${choice.slot}`}>{choice.options.map(option =>
             <button key={option} type="button" role="radio" aria-checked={choice.selected === option}
@@ -253,56 +250,56 @@ function ExerciseRow({ exercise, index, choice, onOpen, history, draft, enabled,
           {exercise.warmup && <p>Optional warm-up · {exercise.warmup}</p>}
           <ExpandableDescription key={exercise.name} text={exercise.cue} className="cue" />
         </details>}
-        <section className="work-log" aria-label={`Progressive overload log for ${exercise.name}`}>
-          <div className="work-heading"><h4>{enabled ? "Today’s sets" : paused ? "Logged sets" : "Today’s targets"}</h4>
-            {enabled && filled.some((item, i) => item !== entries[i]) &&
-              <button type="button" onClick={() => change(filled)}>Fill remaining targets</button>}
-          </div>
-          {!enabled && <p>{paused ? "Finishing up. Choose Keep training to change sets." : "Start this workout to enter sets."}</p>}
-          <div className="work-grid work-labels" aria-hidden="true">
-            <span>Set</span><span>Last</span><span>Target</span><span>Load (kg{exercise.loadSuffix})</span><span>Reps</span>
-          </div>
-          {entries.map((entry, i) => {
-            const target = targets[i];
-            const last = previous?.sets[i];
-            return <div key={i} className={`work-grid work-entry ${i === nextEmpty && enabled ? "current" : ""}`}>
-              <span>{i + 1}{i >= range.min && <small>{i >= range.max ? "Extra" : "Opt."}</small>}</span>
-              <span>{last ? setLabel(last) : "—"}</span>
-              <span>{target ? setLabel(target) : "—"}</span>
-              <input disabled={!enabled} value={entry.load} onChange={event => updateEntry(i, "load", event.target.value)}
-                inputMode="decimal" maxLength={12} placeholder="–" aria-label={`${exercise.name} set ${i + 1} load${target ? `, target ${target.load}` : ""}`} />
-              <input disabled={!enabled} value={entry.reps} onChange={event => updateEntry(i, "reps", event.target.value)}
-                type="number" inputMode="numeric" min="1" max="99" placeholder="–" aria-label={`${exercise.name} set ${i + 1} reps${target ? `, target ${target.reps}` : ""}`} />
-            </div>;
-          })}
-          {enabled && <>
-            <div className="work-tools">
-              {entries.length < 12 && <button type="button" onClick={() => change([...entries, { load: "", reps: "" }])}>＋ Add set</button>}
-              {entries.length > range.max && <button type="button" onClick={() => {
-                const last = entries.at(-1)!;
-                if ((!last.load.trim() && !last.reps.trim()) || window.confirm("Remove the last extra set?")) change(entries.slice(0, -1));
-              }}>Remove last set</button>}
-            </div>
-            <p>Leave load blank for bodyweight.</p>
-          </>}
-          {(enabled || paused) && <div className="work-totals">
-            <span>Completed reps<strong>{totals.reps}</strong></span>
-            <span>Volume<strong>{volumeLabel(totals.volume)}</strong></span>
-            <span>Last session<strong>{volumeLabel(previousVolume)}</strong></span>
-          </div>}
-          {enabled && <div className="work-save">
-            <span role="status" className={message ? "form-error" : ""}>{message || (checked ? "Saved on this device." : entered ? "Unsaved changes." : "")}</span>
-            <button type="button" disabled={checked} onClick={save}>{checked ? "Saved ✓" : "Save exercise"}</button>
-          </div>}
-          <p className="work-target">{nextStep(exercise.reps, history, range.min)}</p>
-          {history.length > 0 && <details className="history"><summary>History ({history.length})</summary>
-            <ol>{history.slice(0, 5).map(session => <li key={session.id}>
-              <time dateTime={session.savedAt}>{new Date(session.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
-              <span>{formatSession(session)}</span>
-            </li>)}</ol>
-          </details>}
-        </section>
       </div>
+      <section className="work-log" aria-label={`Progressive overload log for ${exercise.name}`}>
+        <div className="work-heading"><h4>{enabled ? "Today’s sets" : paused ? "Logged sets" : "Today’s targets"}</h4>
+          {enabled && filled.some((item, i) => item !== entries[i]) &&
+            <button type="button" onClick={() => change(filled)}>Fill remaining targets</button>}
+        </div>
+        {!enabled && <p>{paused ? "Finishing up. Choose Keep training to change sets." : "Start this workout to enter sets."}</p>}
+        {(enabled || history.length > 0) && <p className="work-target">{nextStep(exercise.reps, history, range.min)}</p>}
+        <div className="work-grid work-labels" aria-hidden="true">
+          <span>Set</span><span>Last</span><span>Target</span><span>Load (kg{exercise.loadSuffix})</span><span>Reps</span>
+        </div>
+        {entries.map((entry, i) => {
+          const target = targets[i];
+          const last = previous?.sets[i];
+          return <div key={i} className={`work-grid work-entry ${i === nextEmpty && enabled ? "current" : ""}`}>
+            <span>{i + 1}{i >= range.min && <small>{i >= range.max ? "Extra" : "Opt."}</small>}</span>
+            <span>{last ? setLabel(last) : "—"}</span>
+            <span>{target ? describeTarget(target).text : "—"}</span>
+            <input disabled={!enabled} value={entry.load} onChange={event => updateEntry(i, "load", event.target.value)}
+              inputMode="decimal" maxLength={12} placeholder="–" aria-label={`${exercise.name} set ${i + 1} load${target ? `, ${describeTarget(target).label.toLowerCase()} ${describeTarget(target).text}` : ""}`} />
+            <input disabled={!enabled} value={entry.reps} onChange={event => updateEntry(i, "reps", event.target.value)}
+              type="number" inputMode="numeric" min="1" max="99" placeholder="–" aria-label={`${exercise.name} set ${i + 1} reps${target ? `, target ${target.reps}` : ""}`} />
+          </div>;
+        })}
+        {enabled && <>
+          <div className="work-tools">
+            {entries.length < 12 && <button type="button" onClick={() => change([...entries, { load: "", reps: "" }])}>＋ Add set</button>}
+            {entries.length > range.max && <button type="button" onClick={() => {
+              const last = entries.at(-1)!;
+              if ((!last.load.trim() && !last.reps.trim()) || window.confirm("Remove the last extra set?")) change(entries.slice(0, -1));
+            }}>Remove last set</button>}
+          </div>
+          <p>Leave load blank for bodyweight.</p>
+        </>}
+        {(enabled || paused) && <div className="work-totals">
+          <span>Completed reps<strong>{totals.reps}</strong></span>
+          <span>Volume<strong>{volumeLabel(totals.volume)}</strong></span>
+          <span>Last session<strong>{volumeLabel(previousVolume)}</strong></span>
+        </div>}
+        {enabled && <div className="work-save">
+          <span role="status" className={message ? "form-error" : ""}>{message || (checked ? "Saved on this device." : entered ? "Sets are kept as you type." : "")}</span>
+          <button type="button" disabled={checked} onClick={save}>{checked ? "Saved ✓" : "Save exercise"}</button>
+        </div>}
+        {history.length > 0 && <details className="history"><summary>History ({history.length})</summary>
+          <ol>{history.slice(0, 5).map(session => <li key={session.id}>
+            <time dateTime={session.savedAt}>{new Date(session.savedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</time>
+            <span>{setsSummary(session.sets)}</span>
+          </li>)}</ol>
+        </details>}
+      </section>
     </div>}
   </article>;
 }
@@ -313,8 +310,35 @@ function Workout({ workout, accent, data, free, onOpen, history, drafts, choices
   const label = data.name ?? workoutLabel(workout);
   const openExercise = free && selection.count !== data.exercises.length ? lastExercise : selection.name;
   const exercises = free ? data.exercises : mustDoFirst(data.exercises);
+  const isChecked = (name: string) => Boolean(activeWorkoutId && checkpoints[name]?.workoutId === activeWorkoutId && checkpoints[name]?.fingerprint === exerciseFingerprint(drafts[name] ?? []));
+  // Opening one exercise closes another, often above it. Hold the tapped row still, then bring it to the top.
+  const list = useRef<HTMLDivElement>(null);
+  const moved = useRef<{ slot: string; top: number; opened: boolean; focus: boolean } | null>(null);
+  const rowFor = (slot: string) => [...(list.current?.querySelectorAll<HTMLElement>("[data-slot]") ?? [])].find((row) => row.dataset.slot === slot);
+  const openRow = (slot: string, from = slot, focus = false) => {
+    const anchor = slot || from;
+    moved.current = { slot: anchor, top: rowFor(anchor)?.getBoundingClientRect().top ?? 0, opened: Boolean(slot), focus };
+    setSelection({ name: slot, count: data.exercises.length });
+  };
+  useLayoutEffect(() => {
+    const move = moved.current, row = move && rowFor(move.slot);
+    moved.current = null;
+    if (!move || !row) return;
+    window.scrollBy({ top: row.getBoundingClientRect().top - move.top, behavior: "instant" });
+    row.scrollIntoView({ block: move.opened ? "start" : "nearest" });
+    if (move.focus) row.querySelector("button")?.focus({ preventScroll: true });
+  }, [selection]);
+  const saveAndAdvance = (slot: string, name: string, entries: SetEntry[]) => {
+    const result = onSave(name, entries);
+    if (result.ok) {
+      const at = exercises.findIndex((exercise) => exercise.name === slot);
+      const following = [...exercises.slice(at + 1), ...exercises.slice(0, at)].find((exercise) => !isChecked(selectedExerciseName(exercise, choices)));
+      openRow(following?.name ?? "", slot, true);
+    }
+    return result;
+  };
   const mustDoCount = data.exercises.filter((exercise) => exercise.priority === "must").length; const optionalCount = data.exercises.length - mustDoCount;
-  return <section className={`workout ${workout} ${accent}${activeWorkoutId ? " is-active" : ""}`} aria-labelledby={`${workout}-title`}><header className="workout-header"><div><h2 id={`${workout}-title`}>{label}</h2><p>{next && "Next up · "}{data.summary || `${data.exercises.length} exercise${data.exercises.length === 1 ? "" : "s"}`}</p></div>{onStart ? <button className="primary-action" type="button" onClick={onStart}>Start {label}</button> : <span>{free ? `${data.exercises.length} chosen` : `${mustDoCount} must · ${optionalCount} if time`}</span>}</header><div className="exercise-list">{exercises.map((slot, index) => { const name = selectedExerciseName(slot, choices); const exercise = { ...slot, name }; const checked = Boolean(activeWorkoutId && checkpoints[name]?.workoutId === activeWorkoutId && checkpoints[name]?.fingerprint === exerciseFingerprint(drafts[name] ?? [])); const choice = slot.alternatives ? { slot: slot.name, options: slot.alternatives, selected: name } : undefined; return <Fragment key={slot.name}>{!free && slot.priority === "optional" && exercises[index - 1]?.priority !== "optional" && <div className="optional-divider"><span>If time</span></div>}<ExerciseRow key={JSON.stringify([activeWorkoutId, name])} exercise={exercise} index={index} choice={choice} onOpen={onOpen} history={history[name] ?? []} draft={drafts[name] ?? []} enabled={enabled} paused={Boolean(activeWorkoutId) && !enabled} checked={checked} expanded={openExercise === slot.name} onToggle={() => setSelection({ name: openExercise === slot.name ? "" : slot.name, count: data.exercises.length })} onChoiceChange={onChoiceChange} onDraftChange={(entries) => onDraftChange(name, entries)} onSave={(entries) => onSave(name, entries)} /></Fragment>; })}</div></section>;
+  return <section className={`workout ${workout} ${accent}${activeWorkoutId ? " is-active" : ""}`} aria-labelledby={`${workout}-title`}><header className="workout-header"><div><h2 id={`${workout}-title`}>{label}</h2><p>{next && "Next up · "}{data.summary || `${data.exercises.length} exercise${data.exercises.length === 1 ? "" : "s"}`}</p></div>{onStart ? <button className="primary-action" type="button" onClick={onStart}>Start {label}</button> : <span>{free ? `${data.exercises.length} chosen` : `${mustDoCount} must · ${optionalCount} if time`}</span>}</header><div className="exercise-list" ref={list}>{exercises.map((slot, index) => { const name = selectedExerciseName(slot, choices); const exercise = { ...slot, name }; const checked = isChecked(name); const choice = slot.alternatives ? { slot: slot.name, options: slot.alternatives, selected: name } : undefined; return <Fragment key={slot.name}>{!free && slot.priority === "optional" && exercises[index - 1]?.priority !== "optional" && <div className="optional-divider"><span>If time</span></div>}<ExerciseRow key={JSON.stringify([activeWorkoutId, name])} slot={slot.name} exercise={exercise} index={index} choice={choice} onOpen={onOpen} history={history[name] ?? []} draft={drafts[name] ?? []} enabled={enabled} paused={Boolean(activeWorkoutId) && !enabled} checked={checked} expanded={openExercise === slot.name} onToggle={() => openRow(openExercise === slot.name ? "" : slot.name, slot.name)} onChoiceChange={onChoiceChange} onDraftChange={(entries) => onDraftChange(name, entries)} onSave={(entries) => saveAndAdvance(slot.name, name, entries)} /></Fragment>; })}</div></section>;
 }
 
 function Progress({ sessions, history, liftGoals, phase, phases, onPlan, onGoalsChange }: { sessions: CompletedWorkout[]; history: HistoryMap; liftGoals?: LiftGoalsData; phase: TrainingPhase; phases: TrainingPhase[]; onPlan: () => void; onGoalsChange: (data: LiftGoalsData) => void }) {
@@ -430,7 +454,7 @@ function AutumnModal({ open, onClose, children }: { open: boolean; onClose: () =
 }
 
 function Notes({ original }: { original: boolean }) {
-  return <section className="notes" aria-labelledby="notes-title"><h2 id="notes-title">Rules you may need</h2><details><summary>What if I am short on time?</summary><p>Complete every exercise marked Must do when you can. If time runs out, finish normally and continue with the next workout next time. Nothing becomes debt.</p></details><details><summary>How to progress</summary><p>Add reps within the range while keeping about two clean reps in reserve. When every required work set reaches the top cleanly twice, add the smallest available weight. Optional sets count as work but never block required-set progression.</p></details><details><summary>How to warm up</summary><p>Spend 5–8 minutes raising body temperature. Then use progressively heavier, low-rep ramp sets before the first big lift. Ramp sets do not count as work sets.</p></details>{original && <details><summary>Why no shoulder press?</summary><p>Bench and incline press already train the front delts, while lateral raises cover the side delts. Leaving out another heavy press keeps fatigue lower so chest performance stays the priority.</p></details>}<details><summary>Safety and rest</summary><p>Use safeties or a spotter for bench and squat. Do not normalize joint pain. Controlled, repeatable technique matters more than load.</p></details></section>;
+  return <section className="notes" aria-labelledby="notes-title"><h2 id="notes-title">Training rules</h2><details><summary>What if I am short on time?</summary><p>Complete every exercise marked Must do when you can. If time runs out, finish normally and continue with the next workout next time. Nothing becomes debt.</p></details><details><summary>How to progress</summary><p>Add reps within the range while keeping about two clean reps in reserve. When every required work set reaches the top cleanly twice, add the smallest available weight. Optional sets count as work but never block required-set progression.</p></details><details><summary>How to warm up</summary><p>Spend 5–8 minutes raising body temperature. Then use progressively heavier, low-rep ramp sets before the first big lift. Ramp sets do not count as work sets.</p></details>{original && <details><summary>Why no shoulder press?</summary><p>Bench and incline press already train the front delts, while lateral raises cover the side delts. Leaving out another heavy press keeps fatigue lower so chest performance stays the priority.</p></details>}<details><summary>Safety and rest</summary><p>Use safeties or a spotter for bench and squat. Do not normalize joint pain. Controlled, repeatable technique matters more than load.</p></details></section>;
 }
 
 function Lightbox({ image, onClose }: { image: LightboxImage | null; onClose: () => void }) {
@@ -461,6 +485,15 @@ function App({ manager }: { manager: PeerSyncManager }) {
     const definitions = [...planState.phases.flatMap((item) => (item.workouts[key]?.exercises ?? []).flatMap((exercise) => exerciseNames(exercise).map((name) => ({ name, priority: exercise.priority, ...(exercise.loadSuffix ? { loadSuffix: exercise.loadSuffix } : {}) })))), ...completed.filter((session) => session.workout === key).flatMap((session) => session.exercises.map(({ name, priority, loadSuffix }) => ({ name, priority, ...(loadSuffix ? { loadSuffix } : {}) })))];
     return [key, [...new Map(definitions.map((item) => [item.name, item])).values()]];
   }));
+  // Sticky bars and scroll targets sit below the header, whose height depends on the layout.
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", `${element.offsetHeight}px`));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const savePlan = (nextPlan: typeof planState) => {
     try {
       const saved = normalizePlanState(nextPlan);
@@ -586,7 +619,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
   const beginFinish = () => {
     if (!activeWorkout || finishing) return;
     const endedAt = new Date().toISOString();
-    setAdjusting(false); setFinishEndedAt(endedAt); setFinishing(true); setFinishError("");
+    setAdjusting(false); setFinishEndedAt(endedAt); setFinishing(true); setFinishError(""); window.scrollTo({ top: 0 });
   };
   const resumeWorkout = () => { setFinishing(false); setFinishEndedAt(null); setFinishError(""); };
 
@@ -708,7 +741,7 @@ function App({ manager }: { manager: PeerSyncManager }) {
   const failed = pending.filter((session) => session.sync.status === "error").length;
   const summarySession = !activeWorkout && latest && dismissedSummary !== latest.id && (latest.sync.status === "error" || openedAt - Date.parse(latest.endedAt) < 18 * 3_600_000) ? latest : undefined;
   const finishSummary = useMemo<FinishSummary>(() => {
-    if (!activeWorkout) return { exerciseCount: 0, exerciseTotal: 0, setCount: 0, missingMust: [], unsaved: [] };
+    if (!activeWorkout) return { exerciseCount: 0, exerciseTotal: 0, setCount: 0, missingMust: [] };
     const definitions = resolvedExercises(activeExercises, exerciseChoices);
     const entered = definitions.map((exercise) => ({ exercise, result: selectedExerciseSets(drafts[exercise.name] ?? []) })).filter(({ result }) => result.sets.length > 0);
     return {
@@ -716,26 +749,25 @@ function App({ manager }: { manager: PeerSyncManager }) {
       exerciseTotal: definitions.length,
       setCount: entered.reduce((sum, { result }) => sum + result.sets.length, 0),
       missingMust: definitions.filter((exercise) => exercise.priority === "must" && !entered.some((item) => item.exercise.name === exercise.name)).map((exercise) => exercise.name),
-      unsaved: entered.filter(({ exercise }) => checkpoints[exercise.name]?.workoutId !== activeWorkout.id || checkpoints[exercise.name]?.fingerprint !== exerciseFingerprint(drafts[exercise.name] ?? [])).map(({ exercise }) => exercise.name),
     };
-  }, [activeWorkout, checkpoints, drafts, exerciseChoices, activeExercises]);
+  }, [activeWorkout, drafts, exerciseChoices, activeExercises]);
   return <>
-    <header className="app-header"><div className="app-brand"><img src="./icon.svg" width="36" height="36" alt="" /><h1>Rolling Strength</h1></div><nav className="primary-nav" aria-label="App sections">{([['train','Train'],['food','Food'],['progress','Progress'],['sessions','Sessions'],['plan','Plan']] as const).map(([view,label]) => <button type="button" key={view} className={appView === view ? "active" : ""} aria-current={appView === view ? "page" : undefined} onClick={() => { setAppView(view); if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}><NavigationIcon view={view}/><span>{label}</span>{view === "train" && activeWorkout && <i aria-label="Workout in progress" />}</button>)}</nav><div className="header-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}><ThemeIcon theme={theme} /></button><details className="utility-menu"><summary>More</summary><div className="utility-menu-panel"><PeerSyncPanel manager={manager} /><button className="utility-button" type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); openAutumn(); }}>Autumn{failed > 0 && <b aria-label={`${failed} failed`}>{failed}</b>}</button><DataMenu manager={manager} history={history} workouts={completed} onImport={importHistory} />{installPrompt && <button className="install-button" type="button" onClick={installApp}>Install</button>}</div></details></div></header>
+    <header className="app-header" ref={header}><div className="app-brand"><img src="./icon.svg" width="36" height="36" alt="" /><h1>Rolling Strength</h1></div><nav className="primary-nav" aria-label="App sections">{([['train','Train'],['food','Food'],['progress','Progress'],['sessions','Sessions'],['plan','Plan']] as const).map(([view,label]) => <button type="button" key={view} className={appView === view ? "active" : ""} aria-current={appView === view ? "page" : undefined} onClick={() => { setAppView(view); if (window.matchMedia('(max-width: 720px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}><NavigationIcon view={view}/><span>{label}</span>{view === "train" && activeWorkout && <i aria-label="Workout in progress" />}</button>)}</nav><div className="header-actions"><button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === "dark" ? "light" : "dark")} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}><ThemeIcon theme={theme} /></button><details className="utility-menu"><summary>More</summary><div className="utility-menu-panel"><PeerSyncPanel manager={manager} /><button className="utility-button" type="button" onClick={(event) => { event.currentTarget.closest("details")?.removeAttribute("open"); openAutumn(); }}>Autumn{failed > 0 && <b aria-label={`${failed} failed`}>{failed}</b>}</button><DataMenu manager={manager} history={history} workouts={completed} onImport={importHistory} />{installPrompt && <button className="install-button" type="button" onClick={installApp}>Install</button>}</div></details></div></header>
     <main><PlanImageViewer.Provider value={setLightbox}>
-      {appView === "train" ? <div className={`train-view ${accentFor(activeWorkout?.workout ?? nextKey)}${finishing ? " finishing" : ""}`}>{summarySession && <WorkoutSummary session={summarySession} history={history} autumnReady={autumnReadyFor(summarySession)} onSync={(session) => void syncWorkout(session)} onConnect={openAutumn} onDismiss={() => setDismissedSummary(summarySession.id)} liftGoals={liftGoals} onGoals={() => { storeLocal("rolling-ppl-progress-tab-v1", "lifts"); try { sessionStorage.setItem(OPEN_LIFT_GOALS_KEY, "1"); } catch { /* The section still opens by tap. */ } setAppView("progress"); window.scrollTo({ top: 0 }); }} />}
-        {activeWorkout && <TrainingRail active={activeWorkout} accent={accentFor(activeWorkout.workout)} finishEndedAt={finishEndedAt ?? undefined} finishing={finishing} onFinish={beginFinish} onCancel={cancelWorkout} />}
-        <div className={`training-phase-note ${!activeWorkout ? "has-free-start" : ""}`}><strong>{activeWorkout?.training?.programName ?? phaseProgramName(phase)}</strong>{!activeWorkout && <button className="text-action free-session-start" type="button" onClick={startFreeSession}>Free session</button>}{activeWorkout && !isFree && !finishing && <button className="text-action" type="button" onClick={() => setAdjusting(!adjusting)}>{adjusting ? "Close adjustments" : "Adjust this workout"}</button>}</div>
+      {appView === "train" ? <div className={`train-view ${accentFor(activeWorkout?.workout ?? nextKey)}${activeWorkout ? " logging" : ""}${finishing ? " finishing" : ""}`}>{summarySession && <WorkoutSummary session={summarySession} history={history} autumnReady={autumnReadyFor(summarySession)} onSync={(session) => void syncWorkout(session)} onConnect={openAutumn} onDismiss={() => setDismissedSummary(summarySession.id)} liftGoals={liftGoals} onGoals={() => { storeLocal("rolling-ppl-progress-tab-v1", "lifts"); try { sessionStorage.setItem(OPEN_LIFT_GOALS_KEY, "1"); } catch { /* The section still opens by tap. */ } setAppView("progress"); window.scrollTo({ top: 0 }); }} />}
+        {activeWorkout && <TrainingRail active={activeWorkout} accent={accentFor(activeWorkout.workout)} finishEndedAt={finishEndedAt ?? undefined} finishing={finishing} onFinish={beginFinish} />}
+        <div className={`training-phase-note ${!activeWorkout ? "has-free-start" : ""}`}><strong>{activeWorkout?.training?.programName ?? phaseProgramName(phase)}</strong>{!activeWorkout && <button className="text-action free-session-start" type="button" onClick={startFreeSession}>Free session</button>}{activeWorkout && !finishing && <span className="training-phase-actions">{!isFree && <button className="text-action" type="button" onClick={() => setAdjusting(!adjusting)}>{adjusting ? "Close adjustments" : "Adjust"}</button>}<button className="text-action danger-action" type="button" onClick={cancelWorkout}>Cancel workout</button></span>}</div>
         {adjusting && activeWorkout && <SessionPlanEditor key={activeWorkout.id} exercises={activeExercises} saved={savedExercises} draftsWithSets={Object.entries(drafts).filter(([, sets]) => sets.some((set) => set.load.trim() || set.reps.trim())).map(([name]) => name)} onClose={() => setAdjusting(false)} onSave={(exercises) => {
           try { setActiveWorkout({ ...activeWorkout, training: { ...(activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout)), exercises } }); setAdjusting(false); return ""; } catch (error) { return error instanceof Error ? error.message : "Unable to save session adjustments."; }
         }} />}
         {isFree && activeWorkout && !finishing && <FreeSessionPicker catalog={freeCatalog} selected={activeExercises} drafts={drafts} nextLabel={workoutLabel(nextKey, phase)} onAdd={addFreeExercise} onRemove={removeFreeExercise} />}
         {finishing && activeWorkout && <FinishWorkout free={isFree} workout={workoutLabel(activeWorkout.workout, activeWorkout.training)} bodyweight={bodyweight} note={sessionNote} error={finishError} summary={finishSummary} onBodyweight={setBodyweight} onNote={setSessionNote} onBack={resumeWorkout} onSave={saveFinishedWorkout} />}
         <div className="workout-tabs train-workout-tabs" role="tablist" aria-label="Choose a workout to view">{viewSequence.map((key) => <button key={key} role="tab" aria-selected={viewTab === key} className={`${accentFor(key)}${viewTab === key ? ` active ${key}` : ""}`} onClick={() => setActiveTab(key)}>{viewWorkouts[key].name ?? workoutLabel(key)}{key === (activeWorkout?.workout ?? nextKey) && <><i aria-hidden="true" /><span className="sr-only">{activeWorkout ? ", logging now" : ", next"}</span></>}</button>)}</div>
-        <Workout key={viewTab} accent={accentFor(viewTab)} free={isFree && activeWorkout?.workout === viewTab} workout={viewTab} data={viewWorkouts[viewTab]} onOpen={setLightbox} history={history} drafts={drafts} choices={exerciseChoices} enabled={activeWorkout?.workout === viewTab && !finishing} activeWorkoutId={activeWorkout?.workout === viewTab ? activeWorkout.id : undefined} checkpoints={checkpoints} onChoiceChange={chooseExercise} onDraftChange={updateDraft} onSave={saveExercise} next={!activeWorkout && viewTab === nextKey} onStart={activeWorkout ? undefined : () => startWorkout(viewTab)} />{activeWorkout && !isFree && !finishing && !adjusting && <section className="free-session-picker extra-exercise-picker" aria-label="Extra exercise for this workout"><details open={addingExercise} onToggle={(event) => setAddingExercise(event.currentTarget.open)}><summary>Add exercise for this workout</summary><p>This exercise is only added to this workout; your programme stays the same.</p>{addingExercise && <div className="free-picker-content"><ExercisePicker catalog={freeCatalog} excluded={activeExercises.flatMap((exercise) => [exercise.name, ...(exercise.alternatives ?? [])])} disabled={activeExercises.length >= 30} prescriptions onSelect={(exercise) => { setActiveWorkout(addWorkoutExercise(activeWorkout, exercise, activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout))); setActiveTab(activeWorkout.workout); setAddingExercise(false); }} />{activeExercises.length >= 30 && <p>This workout has reached the 30 exercise limit.</p>}</div>}</details></section>}<Notes original={phaseProgramId(phase) === defaultPlanState().phases[0].programId} /></div>
+        <Workout key={viewTab} accent={accentFor(viewTab)} free={isFree && activeWorkout?.workout === viewTab} workout={viewTab} data={viewWorkouts[viewTab]} onOpen={setLightbox} history={history} drafts={drafts} choices={exerciseChoices} enabled={activeWorkout?.workout === viewTab && !finishing} activeWorkoutId={activeWorkout?.workout === viewTab ? activeWorkout.id : undefined} checkpoints={checkpoints} onChoiceChange={chooseExercise} onDraftChange={updateDraft} onSave={saveExercise} next={!activeWorkout && viewTab === nextKey} onStart={activeWorkout ? undefined : () => startWorkout(viewTab)} />{activeWorkout && !isFree && !finishing && !adjusting && <section className="free-session-picker extra-exercise-picker" aria-label="Extra exercise for this workout"><details open={addingExercise} onToggle={(event) => setAddingExercise(event.currentTarget.open)}><summary>Add exercise for this workout</summary><p>This exercise is only added to this workout; your programme stays the same.</p>{addingExercise && <div className="free-picker-content"><ExercisePicker catalog={freeCatalog} excluded={activeExercises.flatMap((exercise) => [exercise.name, ...(exercise.alternatives ?? [])])} disabled={activeExercises.length >= 30} prescriptions onSelect={(exercise) => { setActiveWorkout(addWorkoutExercise(activeWorkout, exercise, activeWorkout.training ?? trainingForWorkout(defaultPlanState().phases[0], activeWorkout.workout))); setActiveTab(activeWorkout.workout); setAddingExercise(false); }} />{activeExercises.length >= 30 && <p>This workout has reached the 30 exercise limit.</p>}</div>}</details></section>}</div>
         : appView === "food" ? <Nutrition nutrition={nutrition} sessions={completed} body={bodyProgress} onChange={(edit) => manager.set("nutrition", edit)} />
-        : appView === "plan" ? <PlanPanel state={planState} sessions={completed} queued={nextKey} activePhase={activeWorkout ? activeWorkout.training?.programName ?? "your original program" : undefined} onSave={savePlan} /> : appView === "sessions" ? <SessionHistory sessions={completed} definitions={sessionDefinitions} autumn={autumn} getSession={(id) => manager.getSnapshot().completed.find((session) => session.id === id)} onSave={saveSessionEdit} onDelete={deleteSession} /> : <Progress sessions={completed} history={history} liftGoals={liftGoals} phase={phase} phases={planState.phases} onPlan={() => setAppView("plan")} onGoalsChange={(data) => manager.set("liftGoals", data)} />}
+        : appView === "plan" ? <PlanPanel state={planState} sessions={completed} queued={nextKey} activePhase={activeWorkout ? activeWorkout.training?.programName ?? "your original program" : undefined} onSave={savePlan} notes={<Notes original={phaseProgramId(phase) === defaultPlanState().phases[0].programId} />} /> : appView === "sessions" ? <SessionHistory sessions={completed} definitions={sessionDefinitions} autumn={autumn} getSession={(id) => manager.getSnapshot().completed.find((session) => session.id === id)} onSave={saveSessionEdit} onDelete={deleteSession} /> : <Progress sessions={completed} history={history} liftGoals={liftGoals} phase={phase} phases={planState.phases} onPlan={() => setAppView("plan")} onGoalsChange={(data) => manager.set("liftGoals", data)} />}
     </PlanImageViewer.Provider></main>
-    {(appView === "train" || appView === "plan") && <footer><p>Exercise imagery from the public-domain <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">Free Exercise DB</a> (Unlicense).</p></footer>}
+    {appView === "plan" && <footer><p>Exercise imagery from the public-domain <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer">Free Exercise DB</a> (Unlicense).</p></footer>}
     <Lightbox image={lightbox} onClose={() => setLightbox(null)} />
     <AutumnModal open={autumnOpen} onClose={() => setAutumnOpen(false)}><AutumnConnection settings={autumn} projects={autumnProjects} status={autumnStatus} busy={autumnBusy} pending={pending} onSettings={changeAutumnSettings} onSignIn={signIn} onTest={testConnection} onLoad={loadProjects} onSync={syncWorkout} /></AutumnModal>
   </>;

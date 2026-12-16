@@ -10,7 +10,7 @@ A phone-first strength training log with a library of reusable programs. The seq
 
 ## Logging sets
 
-In Train, start your workout and enter each set's load and reps. Blank loads with reps count as bodyweight. **Fill remaining targets** fills untouched rows with explicit targets and leaves weight adjustments to you. Add extra sets as needed. Tallies and totals update as you type. Volume uses numeric loads as entered, including per-dumbbell weights, and excludes bodyweight. **Save exercise** confirms the current entries. Edits after saving need another save. Finish the workout to add it to history.
+In Train, start your workout and enter each set's load and reps. Blank loads with reps count as bodyweight. **Fill remaining targets** fills untouched rows with explicit targets and leaves weight adjustments to you. Add extra sets as needed. Tallies and totals update as you type. Volume uses numeric loads as entered, including per-dumbbell weights, and excludes bodyweight. **Save exercise** confirms the current entries and opens the next exercise. The bar at the top keeps the clock and **Finish workout** in reach. Finishing includes every set you entered, saved or not, and adds the workout to history.
 
 ## Features
 

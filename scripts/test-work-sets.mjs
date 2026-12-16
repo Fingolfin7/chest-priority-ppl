@@ -46,13 +46,23 @@ try {
   await active.getByText("Every entered set needs a valid rep count.").waitFor();
   await input(4,"reps").fill("5");
   await click("Save exercise");
+  // Saving opens the next exercise just below the sticky bars; reopen this one to check it.
+  await page.locator(".exercise-row.expanded").getByText(/0 of \d logged/).waitFor();
+  await page.waitForTimeout(800);
+  const top = await active.evaluate(row => row.getBoundingClientRect().top - document.querySelector(".training-rail").getBoundingClientRect().bottom);
+  assert.ok(top >= 0 && top < 40, `next exercise sits ${top}px below the workout bar`);
+  const reopen = () => page.locator(".exercise-checklist-row", { hasText: "Back squat" }).click();
+  await reopen();
   await button("Saved ✓").waitFor();
   await page.reload();
+  await page.locator(".exercise-row.expanded").waitFor();
+  if (!await active.getByText("Back squat", {exact:true}).count()) await reopen();
   await button("Saved ✓").waitFor();
   assert.equal(await input(4,"load").inputValue(),"62.5");
   await input(4,"load").fill("");
-  await active.getByText("Unsaved changes.").waitFor();
+  await active.getByText("Sets are kept as you type.").waitFor();
   await click("Save exercise");
+  await reopen();
   await button("Saved ✓").waitFor();
   for (const width of [320, 1280]) {
     await page.setViewportSize({width,height:900});

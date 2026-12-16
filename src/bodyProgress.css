@@ -4,7 +4,6 @@
 .journey-heading,.overview-section-title { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 .journey-context { margin:0 0 .4rem; color:var(--muted); font-size:.85rem; }
 .journey-heading h3 { margin:0; font-size:1.7rem; letter-spacing:-.04em; line-height:1.2; }
-.body-progress .quiet-action { padding:.4rem .2rem; min-height:40px; background:none; border:0; color:var(--push-soft-ink); white-space:nowrap; }
 .journey-reading { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; margin:1.65rem 0 1.4rem; }
 .journey-reading>div { display:grid; gap:.1rem; }
 .journey-reading strong { font-size:3rem; line-height:1.05; letter-spacing:-.05em; font-variant-numeric:tabular-nums; }
@@ -21,7 +20,7 @@
 .journey-milestones { margin-top:1.3rem; padding-top:1rem; border-top:1px solid var(--line); }
 .journey-milestones ol { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; }
 .journey-milestones li { display:grid; grid-template-columns:20px auto; gap:0 .35rem; align-items:center; }
-.journey-milestones li>span:last-child { grid-column:2; font-size:.7rem; color:var(--muted); }
+.journey-milestones li>span:last-child { grid-column:2; font-size:.75rem; color:var(--muted); }
 .journey-milestones li strong { font-size:.88rem; }
 .milestone-mark { grid-row:1 / 3; color:var(--muted); font-size:1.25rem; }
 .journey-milestones li[data-achieved=sustained] .milestone-mark { color:var(--legs); }
@@ -31,7 +30,7 @@
 .journey-milestones details p { max-width:70ch; margin:.5rem 0 0; }
 .journey-trend-heading { display:flex; align-items:end; justify-content:space-between; gap:1rem; }
 .journey-trend-heading h3 { margin:0 0 .25rem; font-size:1.1rem; }
-.journey-trend-heading label { font-size:.7rem; }
+.journey-trend-heading label { font-size:.75rem; }
 .progress-context-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:1.2rem; }
 .overview-phase,.overview-photos { min-width:0; padding:1.35rem; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
 .overview-section-title h3 { margin:0; font-size:1.05rem; letter-spacing:-.02em; }
@@ -46,18 +45,18 @@
 .phase-lift-changes h5 { margin:0 0 .6rem; font-size:.8rem; }
 .phase-lift-changes p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem .6rem; font-size:.78rem; }
 .phase-lift-changes p>span { color:var(--muted); }
-.phase-lift-changes small { color:var(--muted); font-size:.7rem; }
+.phase-lift-changes small { color:var(--muted); font-size:.75rem; }
 .phase-history-select { margin-top:1rem; }
 .overview-photo-pair { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin:1rem 0; }
 .overview-photo-pair figure { margin:0; min-width:0; }
 .overview-photo-pair img { display:block; width:100%; height:170px; object-fit:contain; background:var(--soft-2); border-radius:8px; }
-.overview-photo-pair figcaption { margin-top:.35rem; font-size:.73rem; color:var(--muted); }
+.overview-photo-pair figcaption { margin-top:.35rem; font-size:.75rem; color:var(--muted); }
 .overview-photo-empty { padding:1rem 0; text-align:center; }
 .overview-photo-empty svg { width:150px; height:85px; fill:none; stroke:var(--muted); stroke-width:1.5; }
 .overview-photo-empty p { margin:.3rem 0; font-size:.85rem; }
 .overview-photo-empty small { color:var(--muted); font-size:.75rem; }
 .overview-photos>button { width:100%; }
-.overview-private-note { display:block; margin:.6rem 0 0; text-align:center; color:var(--muted); font-size:.7rem; }
+.overview-private-note { display:block; margin:.6rem 0 0; text-align:center; color:var(--muted); font-size:.75rem; }
 .measurement-snapshot { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; margin:1.3rem 0; }
 .measurement-snapshot>div { display:grid; gap:.2rem; }
 .measurement-snapshot span,.measurement-snapshot time { color:var(--muted); font-size:.75rem; }
@@ -71,7 +70,6 @@
   .progress-journey { padding:1.15rem; }
   .journey-heading { align-items:start; gap:.75rem; }
   .journey-heading h3 { font-size:1.45rem; }
-  .journey-heading .quiet-action { font-size:.75rem; min-height:32px; }
   .journey-reading { margin:1.3rem 0; gap:1rem; }
   .journey-reading strong { font-size:2.7rem; }
   .journey-reading>p { max-width:125px; font-size:.8rem; }
@@ -123,7 +121,7 @@
 .body-milestones strong { font-size:1.45rem; font-variant-numeric:tabular-nums; }
 .body-milestones small { font-size:.8rem; font-weight:500; color:var(--muted); }
 .body-milestone-heading { display:flex; align-items:center; justify-content:space-between; gap:.75rem; }
-.body-milestone-heading>span { color:var(--muted); font-size:.72rem; }
+.body-milestone-heading>span { color:var(--muted); font-size:.75rem; }
 .body-milestones [data-achieved="reached"] .body-milestone-heading>span { color:var(--push-soft-ink); }
 .body-milestones [data-achieved="sustained"] { background:var(--legs-soft); border-color:var(--legs); }
 .body-milestones [data-achieved="sustained"] .body-milestone-heading>span { color:var(--legs-soft-ink); }

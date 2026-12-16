@@ -9,7 +9,7 @@
 .lift-picker:focus-within { outline:2px solid var(--push); outline-offset:3px; }
 .lift-metric { flex:none; display:flex; padding:3px; background:var(--soft); border-radius:8px; }
 .lift-metric button { min-height:38px; padding:0 10px; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:6px; font:600 .8rem/1 var(--sans); }
-.lift-metric button[aria-pressed=true] { color:var(--ink); background:var(--surface); box-shadow:0 1px 2px #0002; }
+.lift-metric button[aria-pressed=true] { color:var(--ink); background:var(--selected); box-shadow:0 0 0 1px var(--selected-line); }
 .lift-chart-unit { flex:none; color:var(--muted); font-size:.78rem; }
 .lift-plot { min-width:0; margin-top:8px; overflow:hidden; }
 .lift-plot svg { display:block; cursor:pointer; touch-action:pan-y; border-radius:6px; }
@@ -23,7 +23,7 @@
 .lift-plot-target line { stroke:var(--accent-5); stroke-width:1.5; stroke-dasharray:5 4; }
 .lift-plot-star path { fill:var(--accent-5); stroke:var(--surface); stroke-width:1.2; }
 /* A halo in the card colour keeps labels readable where they cross the line. */
-.lift-plot-star text,.lift-plot-target text { fill:var(--accent-5); font-size:11px; font-weight:700; paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; }
+.lift-plot-star text,.lift-plot-target text { fill:var(--accent-5); font-size:12px; font-weight:700; paint-order:stroke; stroke:var(--surface); stroke-width:3px; stroke-linejoin:round; }
 .lift-readout { min-height:1.5em; margin:6px 0 0; color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums; }
 .lift-readout strong { color:var(--ink); }
 .lift-list { margin-top:6px; }
@@ -34,7 +34,7 @@
 .lift-list button:focus-visible { outline:2px solid var(--push); outline-offset:-2px; }
 .lift-list button[aria-current] { background:var(--surface); }
 .lift-list button[aria-current] span { font-weight:650; }
-.lift-list small { display:block; color:var(--muted); font-size:.74rem; font-weight:400; }
+.lift-list small { display:block; color:var(--muted); font-size:.75rem; font-weight:400; }
 .lift-list b { font-weight:400; font-variant-numeric:tabular-nums; text-align:right; }
 .lift-spark polyline { fill:none; stroke:var(--muted); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
 .lift-spark circle { fill:var(--muted); }

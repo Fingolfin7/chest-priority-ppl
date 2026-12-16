@@ -50,15 +50,15 @@ function optionalSetTarget(reps: string, sessions: TrackedSession[], setIndex: n
 export function nextStep(reps: string, sessions: TrackedSession[], requiredSets: number) {
   const latest = sessions[0];
   const range = repRange(reps);
-  if (!latest) return "Log this session to get your next target.";
+  if (!latest) return "Log this session to get targets for next time.";
   if (!range) return "Add reps or difficulty after two fully controlled sessions.";
   const entries = requiredEntries(latest, requiredSets);
   if (entries.length < requiredSets) return `Log all ${requiredSets} required sets to get your next target.`;
   const recordedReps = entries.map((entry) => Number(entry.reps));
-  if (recordedReps.some((value) => !Number.isFinite(value) || value < range.min)) return "Hold or reduce the load until every set is back in range.";
-  if (!isTopSession(reps, latest, requiredSets)) return "Add reps within the range next time.";
-  if (shouldAddWeight(reps, sessions, requiredSets)) return "Add the smallest available weight next time.";
-  return "Repeat the top-end reps once more, then add weight.";
+  if (recordedReps.some((value) => !Number.isFinite(value) || value < range.min)) return "Same weight or lighter until every set is back in range.";
+  if (!isTopSession(reps, latest, requiredSets)) return "Keep the weight and add reps within the range.";
+  if (shouldAddWeight(reps, sessions, requiredSets)) return "Add the smallest weight you can.";
+  return "Match last time once more, then add weight.";
 }
 
 export function setTarget(reps: string, sessions: TrackedSession[], setIndex: number, requiredSets: number) {
@@ -82,4 +82,13 @@ export function setTarget(reps: string, sessions: TrackedSession[], setIndex: nu
     load,
     reps: String(Math.min(Math.max(previousReps, range.min - 1) + 1, range.max)),
   };
+}
+
+// Targets carry progression instructions such as "≤ 60" or "60 + min"; say them in words.
+export function describeTarget(target: { load: string; reps: string }) {
+  const { load, reps } = target;
+  if (load.startsWith("≤")) return { label: "Same or lighter", text: `${load.slice(1).trim()} × ${reps}` };
+  if (load.endsWith("+ min")) return { label: "Add weight", text: `${load.slice(0, -5).trim()}+ × ${reps}` };
+  if (load === "BW / assist") return { label: "Assist if needed", text: `BW × ${reps}` };
+  return { label: "Target", text: `${load.trim() || "BW"} × ${reps}` };
 }
