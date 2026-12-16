@@ -29,6 +29,7 @@ export class PeerSyncTransport {
   private connections = new Map<string, Connection>();
   private invite?: PairInvite;
   private pendingInviteId?: string;
+  private joiningId?: string;
   private retry?: ReturnType<typeof setInterval>;
   private running = false;
   private blocked = false;
@@ -44,7 +45,7 @@ export class PeerSyncTransport {
     try {
       this.peer = new Peer(this.options.identity.id, {
         ...this.options.peerOptions,
-        config: this.options.peerOptions?.config ?? { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] },
+        config: this.options.peerOptions?.config ?? { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] },
       });
       this.peer.on('open', () => { this.options.onStatus('Ready. Keep both browser pages open to sync.'); this.reconnect(); });
       this.peer.on('connection', connection => this.acceptConnection(connection));
@@ -80,7 +81,7 @@ export class PeerSyncTransport {
     if (this.peer.disconnected) { try { this.peer.reconnect(); } catch { /* Next retry can reconnect. */ } return; }
     if (!this.peer.open) return;
     for (const device of this.devices.values()) {
-      if (this.options.identity.id < device.id && !this.connections.has(device.id)) this.connect(device.id);
+      if (device.id !== this.joiningId && this.options.identity.id < device.id && !this.connections.has(device.id)) this.connect(device.id);
     }
   }
   disconnect(id: string): void { const state = this.connections.get(id); if (state) this.close(state); }
@@ -107,11 +108,14 @@ export class PeerSyncTransport {
   async joinInvite(input: string): Promise<void> {
     const invite = await parseInvitation(input);
     if (invite.id === this.options.identity.id) throw new Error('Open this invitation in your other browser.');
-    await this.ready();
+    // Resuming a paused browser can start an ordinary reconnect before the
+    // invitation is sent. That connection would occupy the other end's slot.
+    this.joiningId = invite.id;
+    try { await this.ready(); } finally { this.joiningId = undefined; }
     if (invite.expiresAt <= Date.now()) throw new Error('This invitation has expired. Create a new one.');
     this.disconnect(invite.id);
-    this.options.onStatus('Invitation read. Opening a direct connection…');
-    this.connect(invite.id, invite, true);
+    this.connect(invite.id, invite);
+    this.options.onStatus('Linking securely with your other browser…');
   }
   private async approve(state: Connection): Promise<void> {
     if (state.closed || !state.requested || !state.authenticated || !state.remote || !state.invite || this.invite !== state.invite || state.invite.expiresAt <= Date.now()) throw new Error('This pairing request has expired. Create a new invitation.');
@@ -135,50 +139,25 @@ export class PeerSyncTransport {
       });
     } finally { state.queuedBytes -= data.length; }
   }
-  private connect(id: string, invite?: PairInvite, retryOnce = false): void {
+  private connect(id: string, invite?: PairInvite): void {
     if (!this.peer?.open || this.connections.has(id) || this.connections.size >= MAX_CONNECTIONS) return;
     const connection = this.peer.connect(id, { reliable: true, serialization: 'raw', label: 'rolling-ppl-sync-v1' });
-    this.attach(connection, true, invite, retryOnce);
+    this.attach(connection, true, invite);
   }
   private acceptConnection(connection: DataConnection): void {
-    // A rescan or retry can arrive before the first WebRTC attempt times out.
-    // Never replace an open channel or a connection that has begun authentication.
-    const previous = this.connections.get(connection.peer);
-    if (this.running && this.invite && this.invite.expiresAt > Date.now() && connection.label === 'rolling-ppl-sync-v1'
-      && previous && !previous.outbound && !previous.connection.open && !previous.channel && !previous.remote) {
-      this.close(previous);
-    }
     if (!this.running || connection.label !== 'rolling-ppl-sync-v1' || this.connections.has(connection.peer) || this.connections.size >= MAX_CONNECTIONS || (!this.devices.has(connection.peer) && (!this.invite || this.invite.expiresAt <= Date.now()))) {
       connection.close(); return;
     }
-    if (this.invite) this.options.onStatus('Connection request received. Opening a direct connection…');
     this.attach(connection, false);
   }
-  private attach(connection: DataConnection, outbound: boolean, invite?: PairInvite, retryOnce = false): void {
-    const stalled = () => {
-      if (state.closed) return;
-      const opened = connection.open;
-      this.close(state);
-      if (!opened && retryOnce && invite && this.running && this.peer?.open && invite.expiresAt > Date.now()) {
-        this.options.onStatus('The first connection stalled. Retrying once automatically…');
-        this.connect(invite.id, invite);
-        return;
-      }
-      this.options.onStatus(opened
-        ? 'The devices connected but could not verify each other. Show a fresh code and scan again.'
-        : 'No direct connection. Try connecting the laptop to your phone’s hotspot, then show a fresh code and scan again.');
-    };
+  private attach(connection: DataConnection, outbound: boolean, invite?: PairInvite): void {
     const state: Connection = {
       connection, outbound, invite, nonce: randomToken(), authenticated: false, approved: false, active: false, closed: false, requested: false,
       incoming: Promise.resolve(), outgoing: Promise.resolve(), queuedBytes: 0, incomingBytes: 0,
-      timer: setTimeout(stalled, retryOnce ? 12_000 : 30_000),
+      timer: setTimeout(() => { this.options.onStatus('Connection timed out. Keep both pages open and try the same Wi-Fi if this network blocks direct connections.'); this.close(state); }, 30_000),
     };
     this.connections.set(connection.peer, state);
     connection.on('open', () => {
-      if (state.closed) return;
-      clearTimeout(state.timer);
-      state.timer = setTimeout(stalled, 30_000);
-      if (state.invite || this.invite) this.options.onStatus('Direct connection open. Verifying both browsers…');
       if (state.outbound) void this.sendHello(state).catch(error => this.fail(state, error));
     });
     connection.on('data', data => {
@@ -188,10 +167,7 @@ export class PeerSyncTransport {
       state.incoming = state.incoming.then(async () => { if (!state.closed) await this.receive(state, data); }).catch(error => this.fail(state, error)).finally(() => { state.incomingBytes -= data.length; });
     });
     connection.on('close', () => this.close(state));
-    connection.on('error', error => {
-      if (!state.active && !state.channel && !connection.open && (invite || this.invite)) stalled();
-      else this.fail(state, error);
-    });
+    connection.on('error', error => this.fail(state, error));
   }
   private async sendHello(state: Connection): Promise<void> {
     const hello: Hello = { v: 1, type: 'hello', publicKey: this.options.identity.publicKey, name: this.options.name.slice(0, 80), nonce: state.nonce };

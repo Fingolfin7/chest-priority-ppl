@@ -35,6 +35,25 @@ function wire(inviter, joiner, invite) {
   return { incoming, outgoing };
 }
 
+test('resuming sync to scan a known browser sends only the invitation connection', async t => {
+  const [local, remote] = (await Promise.all([createIdentity(), createIdentity()]))
+    .sort((a, b) => a.id < b.id ? -1 : 1);
+  const { transport } = fixture(local);
+  t.after(() => transport.stop());
+  transport.setDevices([{ id: remote.id, publicKey: remote.publicKey, name: 'Laptop' }]);
+  const attempts = [];
+  transport.connect = (id, invite) => attempts.push({ id, invited: Boolean(invite) });
+  transport.ready = async () => {
+    transport.running = true;
+    transport.peer = { open: true, destroy() {} };
+    transport.reconnect();
+  };
+  await transport.joinInvite(createInvitation(remote));
+  assert.deepEqual(attempts, [{ id: remote.id, invited: true }]);
+  transport.reconnect();
+  assert.equal(attempts.length, 2, 'normal reconnect is available again after joining');
+});
+
 test('transport pairs from an invitation, chunks transfers and disconnects removed peers', async t => {
   const [alice, bob] = await Promise.all([createIdentity(), createIdentity()]);
   const a = fixture(alice), b = fixture(bob);

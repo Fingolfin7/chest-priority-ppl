@@ -280,7 +280,17 @@ export class PeerSyncManager {
       onStatus: (status) => { if (this.transport === transport) this.refresh({ status }); },
       onPaired: (device) => {
         if (this.transport !== transport) return;
-        if (this.revoked.has(device.id)) { this.transport?.disconnect(device.id); return; }
+        if (this.revoked.has(device.id)) {
+          // An offline browser can miss its removal and still present the old key.
+          // The transport has already consumed the invitation and remembered it.
+          transport.disconnect(device.id);
+          transport.setDevices(this.devices.filter(entry => !this.revoked.has(entry.id)));
+          this.refresh({
+            invite: "", status: "Pairing stopped. This browser previously removed the other device.",
+            error: "On the other device, open Devices → How device sync works → Reset browser pairing. This keeps workouts but disconnects its paired browsers. Then scan a fresh code.",
+          });
+          return;
+        }
         this.devices = [...this.devices.filter((entry) => entry.id !== device.id), device];
         this.refresh({ invite: "", error: "" }); this.schedule();
       },
