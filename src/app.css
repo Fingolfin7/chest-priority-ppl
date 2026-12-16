@@ -1267,11 +1267,6 @@ footer p {
   font-size: .7rem;
 }
 
-.chart-footnote {
-  margin: .6rem 0 0;
-  color: var(--muted);
-}
-
 .progress-support {
   margin: .8rem 0;
   display: grid;
@@ -1333,59 +1328,6 @@ footer p {
 
 .empty-progress span {
   font-size: .72rem;
-}
-
-.lift-progress {
-  margin-top: 1rem;
-}
-
-.lift-progress h3 {
-  margin: 0 0 .7rem;
-  font-size: 1rem;
-}
-
-.lift-grid summary {
-  min-height: 62px;
-  padding: .7rem .8rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .8rem;
-  cursor: pointer;
-  list-style: none;
-}
-
-.lift-grid summary>span {
-  font-size: .78rem;
-  font-weight: 750;
-}
-
-.lift-grid summary>strong {
-  display: grid;
-  justify-items: end;
-  font: 700 .7rem/1.2 var(--mono);
-}
-
-.lift-grid summary small {
-  color: var(--muted);
-  font-size: .48rem;
-  text-transform: uppercase;
-}
-
-.lift-grid ol {
-  margin: 0;
-  padding: 0 .8rem .7rem;
-  list-style: none;
-}
-
-.lift-grid li {
-  padding: .4rem 0;
-  display: grid;
-  grid-template-columns: 65px 1fr;
-  gap: .4rem;
-  color: var(--muted);
-  border-top: 1px solid var(--quiet-line);
-  font: 600 .58rem/1.3 var(--mono);
 }
 
 .modal-backdrop {
@@ -1730,9 +1672,6 @@ footer p {
   }
   .progress-heading h2 {
     font-size: 2rem;
-  }
-  .lift-grid {
-    grid-template-columns: 1fr;
   }
   .autumn-layout form {
     grid-template-columns: 1fr;
@@ -2395,10 +2334,6 @@ footer p {
   gap: 1.5rem;
 }
 
-.exercise-chart-card {
-  position: relative;
-}
-
 .trend-chart {
   min-width: 0;
 }
@@ -2653,10 +2588,6 @@ footer p {
   font-variant-numeric: tabular-nums;
 }
 
-.chart-footnote {
-  font-size: .8rem;
-}
-
 .primary-nav button {
   font-family: var(--sans);
 }
@@ -2719,18 +2650,8 @@ footer p {
   --trace-0: #167f79;
 }
 
-.metric-load {
-  --trace-0: #8758bd;
-  --trace-1: #3565d8;
-}
-
 [data-theme="dark"] .bodyweight-chart-card {
   --trace-0: #62ceba;
-}
-
-[data-theme="dark"] .metric-load {
-  --trace-0: #c5a0f5;
-  --trace-1: #88aaff;
 }
 
 .trend-inspector {
@@ -3164,7 +3085,6 @@ footer {
 .finish-summary span,
 .frequency-card > span,
 .frequency-card > div span,
-.lift-grid summary small,
 .export-panel > span,
 .workout-header > span,
 .set-entry label,
@@ -4173,8 +4093,7 @@ footer {
 .body-overview-measurements,
 .overview-phase,
 .overview-photos,
-.frequency-card,
-.lift-progress {
+.frequency-card {
   min-width: 0;
   padding: 12px;
   background: var(--surface);
@@ -4328,133 +4247,6 @@ footer {
 .lift-analysis {
   display: grid;
   gap: 10px;
-}
-
-.lift-select {
-  min-width: min(220px, 100%);
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: .7rem;
-}
-
-.lift-select select {
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 8px;
-  color: var(--ink);
-  background: var(--input);
-  border: 1px solid var(--input-line);
-  border-radius: 7px;
-  font: 600 .76rem/1.2 var(--sans);
-}
-
-.chart-metric-tabs {
-  margin-top: 8px;
-  padding: 3px;
-  display: inline-flex;
-  gap: 3px;
-  background: var(--soft);
-  border-radius: 7px;
-}
-
-.chart-metric-tabs button {
-  min-height: 34px;
-  padding: 5px 9px;
-  cursor: pointer;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: 5px;
-  font-size: .72rem;
-  font-weight: 600;
-}
-
-.chart-metric-tabs button[aria-pressed="true"] {
-  color: var(--ink);
-  background: var(--surface);
-  box-shadow: 0 1px 2px #0002;
-}
-
-.lift-list-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 7px;
-}
-
-.lift-list-heading h3 {
-  margin: 0;
-  font-size: .95rem;
-}
-
-.lift-list-heading span {
-  color: var(--muted);
-  font-size: .68rem;
-}
-
-.lift-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-
-.lift-grid details {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-
-.lift-grid details.selected {
-  background: var(--soft-2);
-}
-
-.lift-grid details summary {
-  min-height: 54px;
-  padding: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-  font-size: .78rem;
-}
-
-.lift-grid details summary > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lift-grid details summary > strong {
-  font-size: .76rem;
-  white-space: nowrap;
-}
-
-.lift-grid details summary small {
-  display: inline;
-  margin-left: 5px;
-  color: var(--muted);
-  font-size: .64rem;
-  font-weight: 500;
-}
-
-.lift-grid details ol {
-  margin: 0;
-  padding: 0 8px 8px;
-  list-style: none;
-}
-
-.lift-grid details li {
-  padding: 6px 0;
-  display: grid;
-  grid-template-columns: 70px 1fr;
-  gap: 8px;
-  border-top: 1px solid var(--quiet-line);
-  color: var(--muted);
-  font-size: .7rem;
 }
 
 .empty-progress {
@@ -4964,17 +4756,8 @@ footer {
   .phase-progress-stats {
     grid-template-columns: 1fr 1fr;
   }
-  .lift-select {
-    width: 100%;
-  }
   .chart-card-heading {
     align-items: stretch;
-  }
-  .chart-metric-tabs {
-    display: flex;
-  }
-  .chart-metric-tabs button {
-    flex: 1;
   }
   .photo-progress {
     gap: 8px;

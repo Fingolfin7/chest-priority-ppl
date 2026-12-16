@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as A from '@automerge/automerge';
 import { defaultPlanState, programPreset } from '../src/defaultPlan.ts';
-import { programLibrary, programQueue, newPhase, trainingForWorkout, normalizePlanState, mergePlanStates, phaseSequence, nextWorkoutForPhase, validateWorkoutTraining } from '../src/planModel.ts';
+import { programLibrary, programQueue, newPhase, trainingForWorkout, mustDoFirst, normalizePlanState, mergePlanStates, phaseSequence, nextWorkoutForPhase, validateWorkoutTraining } from '../src/planModel.ts';
 import { createSyncDoc, emptySyncSnapshot, updateSyncDoc, projectSyncDoc } from '../src/peerSyncModel.ts';
 import { completeWorkout, addWorkoutToHistory, nextWorkout, workoutLabel, workoutSummary, isWorkoutKey } from '../src/sessionModel.ts';
 import { validateSessionEdit } from '../src/sessionEditing.ts';
@@ -181,4 +181,9 @@ test('three, four and five day templates have valid, independent workouts and wr
     workouts[sequence[0]].exercises[0].sets = '9';
     assert.notEqual(programPreset(id).workouts[sequence[0]].exercises[0].sets, '9');
   }
+});
+
+test('training lists every must-do before one optional group, keeping each order', () => {
+  const exercises = [['squat','must'],['extension','optional'],['abs','must'],['calves','optional']].map(([name, priority]) => ({ name, priority }));
+  assert.deepEqual(mustDoFirst(exercises).map((exercise) => exercise.name), ['squat','abs','extension','calves']);
 });

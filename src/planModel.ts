@@ -150,3 +150,8 @@ export function programQueue(state: PlanState, previous: TrainingPhase, queued: 
   if (phaseProgramId(previous) === phaseProgramId(plan) && phaseSequence(plan).includes(queued)) return queued;
   return programLibrary(state, sessions)[0].next;
 }
+
+// Training shows one "If time" group after every must-do, however the plan interleaves them.
+export function mustDoFirst<T extends Pick<PlanExercise, "priority">>(exercises: T[]): T[] {
+  return [...exercises.filter((exercise) => exercise.priority === "must"), ...exercises.filter((exercise) => exercise.priority !== "must")];
+}

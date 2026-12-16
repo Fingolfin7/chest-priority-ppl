@@ -27,7 +27,7 @@ The exercise log uses Barlow Medium and SemiBold under the [SIL Open Font Licens
 - A post-workout summary with sets, volume and any lift-goal steps or goals reached
 - Optional bodyweight and session notes
 - Responsive bodyweight, recorded-volume, and working-weight plots with readable axes, selectable points, previous/next reading controls, and accessible data tables
-- Session frequency, recent lift history, and lift goals such as bench 100 kg × 5
+- A weight or volume chart per lift, every lift's trend and best set, session frequency, and lift goals such as bench 100 kg × 5
 - Automatic Autumn sync when a workout is saved, with a clear synced/failed status and Try again
 - Workout-history export and restore in structured JSON or spreadsheet-ready CSV, including workout timing, bodyweight, and notes
 - Light and dark themes with a remembered toggle
@@ -45,7 +45,7 @@ Food records sync between paired devices and are included in complete backups. E
 
 ## Lift goals
 
-**Progress → Lifts** holds up to three active lift goals, each a weight and rep target such as bench 100 kg × 5, with optional steps at lighter weights and the same reps. A step or goal counts as reached only when a logged set matches or beats both numbers; estimates never award one. Reached steps are starred on the working-load chart, a dashed line marks the next one, and the workout summary shows a banner when a session reaches a step or goal.
+**Progress → Lifts** holds up to three active lift goals, each a weight and rep target such as bench 100 kg × 5, with optional steps at lighter weights and the same reps. A step or goal counts as reached only when a logged set matches or beats both numbers; estimates never award one. Reached steps are starred on the weight chart, a dashed line marks the next one, and the workout summary shows a banner when a session reaches a step or goal.
 
 Between those, progress uses an estimated max (Epley, from sets of up to 12 reps or the goal's reps if higher) so sets at other rep counts still count. The bar runs from your estimate when the goal was set to the goal. "Now" is the best estimate in the four weeks up to your latest session for that lift. Timing appears only with at least four sessions over three weeks of rising estimates in the last eight weeks, as a widened month range. Goals sync between paired devices and are included in complete backups; the latest save or deletion wins.
 
