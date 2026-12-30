@@ -16,6 +16,23 @@ for (const session of fixture.sessions) (history[session.exercise] ??= []).push(
 const browser = await chromium.launch({channel:'chrome',headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
 const errors=[];
 const context=await browser.newContext({viewport:{width:390,height:844},permissions:['camera']});
+// Some Windows Chrome builds end the fake device track on their first frame.
+// Keep the default device regression and offer a deterministic stream there.
+if(process.env.PROGRESS_CANVAS_CAMERA) await context.addInitScript(()=>{
+  navigator.mediaDevices.getUserMedia=async ({audio})=>{
+    if(audio!==false)throw Error('Unexpected microphone request')
+    const canvas=document.createElement('canvas')
+    canvas.width=360;canvas.height=640
+    const ctx=canvas.getContext('2d')
+    const stream=canvas.captureStream(10)
+    const timer=setInterval(()=>{
+      if(!stream.active)return clearInterval(timer)
+      ctx.fillStyle='#38704a'
+      ctx.fillRect(0,0,canvas.width,canvas.height)
+    },100)
+    return stream
+  }
+})
 await context.addInitScript(({history,workouts})=>{
   if(localStorage.getItem('progress-test-seed')) return;
   localStorage.setItem('progress-test-seed','1');

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import {
   exportProgressPhotos,
   getProgressPhotoStorageInfo,
@@ -61,6 +61,84 @@ function BlobImage({ blob, alt, loading }: { blob: Blob; alt: string; loading?: 
     };
   }, [blob]);
   return <img ref={imageRef} alt={alt} loading={loading} />;
+}
+
+// Mount only for the lifetime of a stream. The next camera session starts
+// without a private reference on screen, even on the same day.
+function GuidedCamera({ videoRef, photos, date, step, countdown, busy, onCapture, onClose }: {
+  videoRef: RefObject<HTMLVideoElement | null>;
+  photos: ProgressPhoto[];
+  date: string;
+  step: number;
+  countdown: number | null;
+  busy: boolean;
+  onCapture: (delay: number) => void;
+  onClose: () => void;
+}) {
+  const card = useRef<HTMLDivElement>(null);
+  const [aspect, setAspect] = useState(3 / 4);
+  const [delay, setDelay] = useState(3);
+  const [enabled, setEnabled] = useState(false);
+  const [selectedId, setSelectedId] = useState("");
+  const [flippedId, setFlippedId] = useState("");
+  const [opacity, setOpacity] = useState(40);
+  const view = VIEWS[step];
+  // Storage returns ascending date, then creation time. Allow a same-day
+  // retake while excluding photos later than a backdated check-in.
+  const references = useMemo(() => photos.filter((photo) => photo.view === view && photo.date <= date).reverse(), [photos, view, date]);
+  const ghost = enabled && (references.find((photo) => photo.id === selectedId) ?? references[0]);
+  const locked = countdown !== null || busy;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    // A mobile track can swap dimensions on rotation without restarting.
+    const resize = () => {
+      if (video.videoWidth && video.videoHeight) setAspect(video.videoWidth / video.videoHeight);
+    };
+    video.addEventListener("resize", resize);
+    resize();
+    return () => video.removeEventListener("resize", resize);
+  }, [videoRef]);
+
+  useEffect(() => {
+    card.current?.scrollIntoView({ block: "start" });
+  }, [step]);
+
+  return <div className="photo-camera-card" ref={card}>
+    <div className="photo-camera-heading">
+      <div aria-live="polite"><span>View {step + 1} of 3</span><h3>{viewLabel(view)}</h3></div>
+      <button className="text-action" type="button" onClick={onClose} disabled={busy}>Cancel camera</button>
+    </div>
+    <div className="photo-camera-preview" style={{ aspectRatio: aspect, width: `min(100%, ${aspect * 50}svh)` }}>
+      <video ref={videoRef} autoPlay playsInline muted aria-label="Live camera preview for a progress photo" />
+      {ghost ? <div className="photo-ghost" style={{ opacity: opacity / 100, transform: flippedId === ghost.id ? "scaleX(-1)" : undefined }}>
+        <BlobImage key={ghost.id} blob={ghost.blob} alt={`${viewLabel(view)} reference from ${displayDate(ghost.date)}`} />
+      </div> : <div className="photo-camera-frame" aria-hidden="true"><i /><i /><i /></div>}
+      {countdown !== null && <div className="photo-countdown" aria-live="assertive">{countdown > 0 ? countdown : "Hold still"}</div>}
+    </div>
+    <div className="photo-camera-actions">
+      <button type="button" className="photo-ghost-toggle" aria-pressed={enabled} disabled={locked || (!enabled && !references.length)} onClick={() => setEnabled(!enabled)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="3"/><rect x="8" y="8" width="13" height="13" rx="3"/></svg>
+        Ghost
+      </button>
+      <select aria-label="Capture delay" value={delay} disabled={locked} onChange={(event) => setDelay(Number(event.target.value))}>
+        <option value="3">3 s</option><option value="10">10 s</option>
+      </select>
+      <button type="button" className="primary-action photo-capture-button" aria-label={countdown === null ? `Capture ${viewLabel(view)} in ${delay} seconds` : undefined}
+        onClick={() => onCapture(delay)} disabled={locked}>{countdown === null ? "Capture" : "Get ready…"}</button>
+    </div>
+    {ghost && <div className="photo-ghost-controls">
+      <select aria-label={`${viewLabel(view)} reference photo`} value={ghost.id} disabled={locked} onChange={(event) => setSelectedId(event.target.value)}>
+        {references.map((photo, index) => <option key={photo.id} value={photo.id}>{displayDate(photo.date)}{references[index - 1]?.date === photo.date || references[index + 1]?.date === photo.date ? ` · #${references.length - index}` : ""}</option>)}
+      </select>
+      <button type="button" aria-pressed={flippedId === ghost.id} disabled={locked} onClick={() => setFlippedId(flippedId === ghost.id ? "" : ghost.id)}>Flip ghost</button>
+      <label>Opacity<input type="range" min="10" max="85" step="5" value={opacity} aria-valuetext={`${opacity}%`} disabled={locked} onChange={(event) => setOpacity(Number(event.target.value))} /><span aria-hidden="true">{opacity}%</span></label>
+    </div>}
+    <p>{ghost ? "Line up your feet and shoulders. The ghost follows each view and stays out of the saved photo." :
+      references.length ? "Keep your whole body in frame. Turn on Ghost to line up with a past photo for each view." :
+      `Keep your whole body in frame. No previous ${view} photo for Ghost yet.`}</p>
+  </div>;
 }
 
 export function PhotoProgress() {
@@ -161,9 +239,18 @@ export function PhotoProgress() {
     const stopCameraWhenHidden = () => {
       if (document.visibilityState === "hidden") closeCamera();
     };
+    const interrupted = () => {
+      closeCamera();
+      setStatus("The camera disconnected. Start a new camera check-in to try again.");
+    };
+    const tracks = cameraStream?.getVideoTracks() ?? [];
+    tracks.forEach((track) => track.addEventListener("ended", interrupted));
     document.addEventListener("visibilitychange", stopCameraWhenHidden);
-    return () => document.removeEventListener("visibilitychange", stopCameraWhenHidden);
-  }, [closeCamera]);
+    return () => {
+      tracks.forEach((track) => track.removeEventListener("ended", interrupted));
+      document.removeEventListener("visibilitychange", stopCameraWhenHidden);
+    };
+  }, [cameraStream, closeCamera]);
 
   useEffect(() => {
     if (!activeDialog) {
@@ -264,6 +351,7 @@ export function PhotoProgress() {
 
   const captureCurrentView = useCallback(async () => {
     const video = videoRef.current;
+    const requestId = cameraRequestRef.current;
     if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
       setStatus("The camera preview is still starting. Try the countdown again in a moment.");
       setCountdown(null);
@@ -276,11 +364,14 @@ export function PhotoProgress() {
       canvas.height = video.videoHeight;
       const context = canvas.getContext("2d", { alpha: false });
       if (!context) throw new Error("This browser could not capture the camera frame.");
+      // Draw only the raw camera frame. The ghost and guides are preview siblings.
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => result ? resolve(result) : reject(new Error("This browser could not prepare the camera photo.")), "image/jpeg", 0.9);
       });
+      if (requestId !== cameraRequestRef.current) return;
       await saveProgressPhoto({ blob, date: photoDate, view: VIEWS[cameraStep] });
+      if (requestId !== cameraRequestRef.current) return;
       setStatus(`${viewLabel(VIEWS[cameraStep])} photo saved for ${displayDate(photoDate)}.`);
       setCountdown(null);
       if (cameraStep === VIEWS.length - 1) closeCamera();
@@ -420,7 +511,7 @@ export function PhotoProgress() {
       {!loading && <ul aria-label="Photos by view">{VIEWS.map((view) => <li key={view}><span>{viewLabel(view)}</span><strong>{viewCounts[view]}</strong></li>)}</ul>}
     </section>}
 
-    <fieldset className="photo-add-card" disabled={busy || loading}>
+    <fieldset className="photo-add-card" disabled={busy || loading || Boolean(cameraStream)}>
       <legend>Add a check-in</legend>
       <p>Use similar lighting and distance each time.</p>
       <div className="photo-add-fields">
@@ -438,16 +529,8 @@ export function PhotoProgress() {
       </div>
     </fieldset>
 
-    {cameraStream && <div className="photo-camera-card">
-      <div className="photo-camera-heading"><div><span>View {cameraStep + 1} of 3</span><h3>{viewLabel(VIEWS[cameraStep])}</h3></div><button className="text-action" type="button" onClick={closeCamera} disabled={busy}>Cancel camera</button></div>
-      <p>Keep your whole body inside the guide. Front, side, and back are captured in order.</p>
-      <div className="photo-camera-preview">
-        <video ref={videoRef} autoPlay playsInline muted aria-label="Live camera preview for a progress photo" />
-        <div className="photo-camera-frame" aria-hidden="true"><i /><i /><i /></div>
-        {countdown !== null && <div className="photo-countdown" aria-live="assertive">{countdown > 0 ? countdown : "Hold still"}</div>}
-      </div>
-      <button type="button" className="primary-action photo-capture-button" onClick={() => { setStatus(""); setCountdown(3); }} disabled={countdown !== null || busy}>{countdown === null ? `Capture ${viewLabel(VIEWS[cameraStep])} in 3 seconds` : "Get ready…"}</button>
-    </div>}
+    {cameraStream && <GuidedCamera videoRef={videoRef} photos={photos} date={photoDate} step={cameraStep} countdown={countdown} busy={busy}
+      onCapture={(delay) => { setStatus(""); setCountdown(delay); }} onClose={closeCamera} />}
 
     {canCompare && <section className="photo-compare" aria-labelledby="photo-compare-title">
       <div className="photo-section-heading"><div><h3 id="photo-compare-title">Compare check-ins</h3></div>
