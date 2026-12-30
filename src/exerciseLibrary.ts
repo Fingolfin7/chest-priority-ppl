@@ -41,6 +41,7 @@ function searchKey(value: string) {
     .replace(/\b(?:fly|flye|flys|flyes|flies)\b/g, "fly")
     .replace(/\bskull ?crushers?\b/g, "skullcrusher")
     .replace(/\be z\b/g, "ez")
+    .replace(/\b(core|power|sand) ?bags?\b/g, "sandbag")
     .replace(/\b(pull|shrug|plank|bridge|clean|jump|crossover|twist|thruster|hold|hang|flag|ball|rope|sit|snatch|climber|rollout|stepup)(?:es|s)\b/g, "$1")
     .replace(/\b(?:push|press) ?downs?\b/g, "pushdown")
     .replace(/\b(pull|push|chin) ?ups?\b/g, "$1up")

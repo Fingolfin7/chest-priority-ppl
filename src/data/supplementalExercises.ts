@@ -7,7 +7,12 @@ function strength(id: string, name: string, equipment: string, primary: string, 
 }
 
 // The logger accepts whole reps. A hold or cardio interval is one effort.
-export const singleEffortIds = new Set(["Wall_Sit", "Copenhagen_Plank", "Dead_Hang", "Hollow_Hold", "Fan_Bike", "Ski_Erg"]);
+export const singleEffortIds = new Set([
+  "Wall_Sit", "Copenhagen_Plank", "Dead_Hang", "Hollow_Hold", "Fan_Bike", "Ski_Erg",
+  "Bicycling_Stationary", "Recumbent_Bike", "Rowing_Stationary", "Stairmaster", "Step_Mill", "Elliptical_Trainer",
+  "Walking_Treadmill", "Jogging_Treadmill", "Running_Treadmill", "Sled_Push", "Backward_Drag",
+  "Spin_Bike", "Incline_Treadmill_Walk", "Sandbag_Carry", "Sled_Rope_Pull",
+]);
 
 export const supplementalExercises: ExerciseDefinition[] = [
   strength("Straight_Bar_Triceps_Pushdown", "Straight-bar cable triceps pushdown", "cable", "triceps", [],
@@ -174,4 +179,38 @@ export const supplementalExercises: ExerciseDefinition[] = [
     "Adjust the seat for a slight knee bend at the bottom of the pedal stroke. Pedal while pushing and pulling the handles at a steady rhythm."), category: "cardio" },
   { ...strength("Ski_Erg", "Ski erg", "machine", "lats", ["abdominals", "triceps"],
     "Start with the handles high. Hinge and pull both handles down past your hips, then stand and reach up for the next stroke."), category: "cardio" },
+
+  strength("Horizontal_Leg_Press", "Horizontal leg press", "machine", "quadriceps", ["glutes", "hamstrings"],
+    "Set the seat for a comfortable knee bend and select the stack weight. Keep your pelvis against the pad, press through both feet and return slowly."),
+  strength("Standing_Machine_Hip_Abduction", "Standing machine hip abduction", "machine", "abductors", ["glutes"],
+    "Stand on the platforms with the pads against your outer thighs. Hold the supports, press your legs apart without swinging and return slowly."),
+  strength("Dumbbell_Deadlift", "Dumbbell deadlift", "dumbbell", "glutes", ["hamstrings", "quadriceps", "lower back"],
+    "Start with a dumbbell beside each foot. Bend your knees and hips to grip the weights. Stand with the weights close to your sides and reset on the floor each rep."),
+  strength("Assisted_Chin_Up", "Machine-assisted chin-up", "machine", "lats", ["biceps", "middle back"],
+    "Select the counterweight and use the support pad. Take a palms-toward-you grip and pull your elbows down until your chin clears the bar. Lower smoothly. More assistance makes the lift easier."),
+  strength("Cross_Body_Cable_Triceps_Extension", "Cross-body cable triceps extension", "cable", "triceps", [],
+    "Stand side-on to a high pulley. Take the handle in your far hand, keep your upper arm still and straighten your elbow diagonally toward your outside hip. Return and switch arms."),
+  { ...strength("Spin_Bike", "Spin bike", "machine", "quadriceps", ["glutes", "hamstrings"],
+    "Set the saddle and handlebars, secure your feet and pedal against steady resistance. Use the bike's brake to stop the flywheel."), category: "cardio" },
+  { ...strength("Incline_Treadmill_Walk", "Incline treadmill walk", "machine", "quadriceps", ["glutes", "calves"],
+    "Start walking at a comfortable pace, raise the incline gradually and keep a steady stride. Record speed and incline in the note."), category: "cardio" },
+  strength("Sled_Rope_Pull", "Hand-over-hand sled pull", "other", "middle back", ["lats", "forearms", "biceps"],
+    "Face the sled with the rope taut and feet planted. Pull the rope toward you with alternating hands, keeping the slack clear of your feet."),
+
+  strength("Sandbag_Front_Squat", "Sandbag front squat", "sandbag", "quadriceps", ["glutes", "abdominals"],
+    "Hug the bag high against your chest. Brace and squat between your hips with feet flat. Press through both feet to stand."),
+  strength("Sandbag_Walking_Lunge", "Sandbag walking lunge", "sandbag", "quadriceps", ["glutes", "abdominals"],
+    "Balance the bag across your upper back and hold the handles. Step forward, lower your rear knee and rise into the next step. Count each step."),
+  strength("Sandbag_Reverse_Lunge", "Sandbag reverse lunge", "sandbag", "quadriceps", ["glutes"],
+    "Hold the bag against your chest. Step back, lower your rear knee and push through the front foot to stand. Alternate legs."),
+  strength("Sandbag_Deadlift", "Sandbag deadlift", "sandbag", "glutes", ["hamstrings", "lower back"],
+    "Centre the bag over your feet. Bend your hips and knees to grasp the handles. Brace, stand with the bag close and lower it to the floor."),
+  strength("Sandbag_Row", "Sandbag bent-over row", "sandbag", "middle back", ["lats", "biceps"],
+    "Hold the handles and hinge with soft knees. Keep your torso steady as you pull the bag toward your lower ribs and lower it."),
+  strength("Sandbag_Clean", "Sandbag clean", "sandbag", "glutes", ["hamstrings", "quadriceps", "shoulders"],
+    "Start over the bag with a grip on both handles. Drive through your legs, keep the bag close and turn your elbows under it to catch it at your chest. Reset each rep."),
+  strength("Sandbag_Overhead_Press", "Sandbag overhead press", "sandbag", "shoulders", ["triceps", "abdominals"],
+    "Hold the bag across the front of your shoulders by its handles. Brace and press overhead without leaning back. Return to your shoulders."),
+  strength("Sandbag_Carry", "Sandbag bear hug carry", "sandbag", "abdominals", ["forearms", "middle back", "glutes"],
+    "Wrap both arms around the bag and hold it against your torso. Walk a measured length with short, steady steps. Note the distance for each effort."),
 ];

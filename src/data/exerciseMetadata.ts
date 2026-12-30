@@ -10,6 +10,7 @@ const equipment: Record<string, string> = {
   Smith_Incline_Shoulder_Raise: "machine",
   "Decline_Push-Up": "body only",
   Bodyweight_Walking_Lunge: "body only",
+  Sandbag_Load: "sandbag",
   Mountain_Climbers: "body only",
   Crossover_Reverse_Lunge: "body only",
 };
@@ -47,5 +48,5 @@ export const pairedDumbbells = new Set([
   "Seated_Dumbbell_Press", "Seated_Side_Lateral_Raise", "Standing_Dumbbell_Press",
   "Stiff-Legged_Dumbbell_Deadlift", "Zottman_Curl", "Dumbbell_Romanian_Deadlift",
   "Dumbbell_Walking_Lunge", "Dumbbell_Split_Squat", "B_Stance_RDL", "Dumbbell_Thruster",
-  "Dumbbell_Push_Press",
+  "Dumbbell_Push_Press", "Dumbbell_Deadlift",
 ]);

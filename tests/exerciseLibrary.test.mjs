@@ -12,8 +12,8 @@ import { createJsonBackup, parseJsonBackup } from '../src/backup.ts';
 import { completeWorkout, addWorkoutToHistory } from '../src/sessionModel.ts';
 
 test('catalogue definitions have unique demo identities and compatible prescription snapshots', () => {
-  assert.equal(exerciseDefinitions.length, 954);
-  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 954);
+  assert.equal(exerciseDefinitions.length, 970);
+  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 970);
   const catalog = exerciseCatalog();
   for (const exercise of catalog) validatePlanExercises([exercise]);
   for (const original of legacyExerciseDefinitions) {
@@ -208,4 +208,21 @@ test('holds and cardio intervals survive logging and backup as individual effort
   const restored = parseJsonBackup(createJsonBackup(addWorkoutToHistory({}, session), [session]));
   assert.equal(restored.workouts[0].note, '30 seconds each');
   assert.equal(restored.workouts[0].exercises.length, 6);
+});
+
+test('Campus equipment searches distinguish stacks, sleds, bikes and weighted bags', () => {
+  const catalog = exerciseCatalog();
+  for (const [query, equipment, name] of [
+    ['45 degree leg press', 'machine', 'Leg press'],
+    ['seated leg press', 'machine', 'Horizontal leg press'],
+    ['core bag squat', 'sandbag', 'Sandbag front squat'],
+    ['corebag lunges', 'sandbag', 'Sandbag walking lunge'],
+    ['power bag press', 'sandbag', 'Sandbag overhead press'],
+    ['airbike', 'machine', 'Fan bike'],
+    ['stationary bike', 'machine', 'Bicycling, Stationary'],
+    ['indoor cycling', 'machine', 'Spin bike'],
+    ['sled pull', 'other', 'Hand-over-hand sled pull'],
+  ]) assert.equal(searchExercises(catalog, query, '', equipment)[0]?.name, name, query);
+  assert.equal(searchExercises(catalog, 'stationary bike')[0].reps, '1');
+  assert.equal(searchExercises(catalog, 'dumbbell deadlift')[0].loadSuffix, ' each');
 });
