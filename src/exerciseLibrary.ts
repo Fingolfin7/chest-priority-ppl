@@ -3,6 +3,7 @@ import { legacyExerciseDefinitions } from "./legacyExerciseDefinitions.ts";
 import type { PlanExercise } from "./planModel.ts";
 import { singleEffortIds, supplementalExercises } from "./data/supplementalExercises.ts";
 import { searchAliases } from "./data/exerciseAliases.ts";
+import { mediaCreators } from "./data/exerciseMedia.ts";
 import { browseEquivalent, pairedDumbbells, reviewedDefinition } from "./data/exerciseMetadata.ts";
 
 export const exerciseDefinitions = [...upstreamExercises.map(reviewedDefinition), ...supplementalExercises];
@@ -167,8 +168,26 @@ export function searchExercises(catalog: PlanExercise[], query: string, muscle =
 export const muscleOptions = [...new Set(exerciseDefinitions.flatMap((definition) => [...definition.primaryMuscles, ...definition.secondaryMuscles]))].sort();
 export const equipmentOptions = [...new Set(exerciseDefinitions.map((definition) => definition.equipment))].sort();
 export const EXERCISE_IMAGE_BASE = `https://raw.githubusercontent.com/yuhonas/free-exercise-db/${EXERCISE_DB_REVISION}/exercises/`;
+const supplementalIds = new Set(supplementalExercises.map(({ id }) => id));
+
+// Resolve older snapshots at display time without changing saved prescriptions.
+export function displayDemos(exercise: Pick<PlanExercise, "name" | "demos" | "alternatives">) {
+  if (exercise.demos.length || exercise.alternatives) return exercise.demos;
+  const definition = canonicalNames.get(normalizeExerciseSearch(exercise.name));
+  return definition && supplementalIds.has(definition.id)
+    ? [{ label: exercise.name, slug: libraryDemoSlug(definition.id) }]
+    : exercise.demos;
+}
+
+export function demoCreator(slug: string) {
+  const definition = bySlug.get(slug);
+  if (!definition || !supplementalIds.has(definition.id)) return "Free Exercise DB";
+  return mediaCreators[definition.id] ?? "Rolling Strength";
+}
+
 export function exerciseImageSources(slug: string): string[] {
   const definition = bySlug.get(slug);
+  if (definition && supplementalIds.has(definition.id)) return definition.images.map(path => `./exercise-poses/v1/${path}`);
   if (definition) return definition.images.slice(0, 2).map((path) => `${EXERCISE_IMAGE_BASE}${path.split("/").map(encodeURIComponent).join("/")}`);
   return slug.startsWith("db-") ? [] : [`./exercises/${slug}-0.jpg`, `./exercises/${slug}-1.jpg`];
 }

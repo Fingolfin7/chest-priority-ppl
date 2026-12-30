@@ -16,7 +16,7 @@ function worker() {
     async delete(name) { return stores.delete(name); },
   };
   vm.runInNewContext(readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8'), {
-    self: { location: { origin: 'https://example.com' }, addEventListener(name, callback) { handlers[name] = callback; }, clients: { async claim() {} } },
+    self: { location: new URL('https://example.com/app/sw.js'), addEventListener(name, callback) { handlers[name] = callback; }, clients: { async claim() {} } },
     caches, URL, Response, Request,
     fetch: async () => { requests++; if (!online) throw new Error('Offline'); return new Response('image data', { status: 200, headers: { 'Content-Type': 'image/jpeg' } }); },
   });
@@ -39,8 +39,13 @@ test('external exercise images download once and are served offline; an uncached
 
 test('app upgrades preserve the image cache and other caches, removing only superseded app assets', async () => {
   const sw = worker();
+  const pose = 'https://example.com/app/exercise-poses/v1/Standing_Cable_Fly/start.webp';
+  await sw.request(pose);
   await sw.request(EXERCISE_IMAGE_BASE + 'Dumbbell_Bench_Press/0.jpg');
   await sw.caches.open('rolling-ppl-v40'); await sw.caches.open(CURRENT_CACHE); await sw.caches.open('another-app-cache');
   let pending; sw.handlers.activate({ waitUntil(value) { pending = value; } }); await pending;
   assert.deepEqual((await sw.caches.keys()).sort(), ['another-app-cache', 'rolling-ppl-exercise-images-v1', CURRENT_CACHE]);
+  sw.setOnline(false);
+  assert.equal(await (await sw.request(pose)).text(), 'image data');
+  assert.equal(sw.requests, 2);
 });

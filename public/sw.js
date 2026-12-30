@@ -1,4 +1,4 @@
-const CACHE_NAME = "rolling-ppl-v55";
+const CACHE_NAME = "rolling-ppl-v56";
 // Keep on-demand library images across app upgrades. Never cache unrelated hosts.
 const EXERCISE_IMAGE_CACHE = "rolling-ppl-exercise-images-v1";
 const EXERCISES = [
@@ -55,7 +55,8 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
-  if (url.origin === "https://raw.githubusercontent.com" && /^\/yuhonas\/free-exercise-db\/[a-f0-9]{40}\/exercises\/.+\.jpg$/.test(url.pathname)) {
+  const localPose = url.href.startsWith(new URL("./exercise-poses/", self.location.href).href);
+  if (localPose || (url.origin === "https://raw.githubusercontent.com" && /^\/yuhonas\/free-exercise-db\/[a-f0-9]{40}\/exercises\/.+\.jpg$/.test(url.pathname))) {
     event.respondWith((async () => {
       const cache = await caches.open(EXERCISE_IMAGE_CACHE);
       const cached = await cache.match(event.request);

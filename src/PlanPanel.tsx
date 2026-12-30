@@ -1,7 +1,7 @@
-import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { currentPhase, programLibrary, newPhase, phaseSequence, phaseProgramId, phaseProgramName, validatePlanExercises, type PlanExercise, type PlanState, type PlanWorkouts, type TrainingPhase } from "./planModel";
 import { programPreset, type ProgramPreset } from "./defaultPlan";
-import { exerciseImageSources, exerciseCatalog, exerciseDefinition, exerciseFromDefinition, rememberedExercises } from "./exerciseLibrary";
+import { displayDemos, exerciseImageSources, exerciseCatalog, exerciseDefinition, exerciseFromDefinition, rememberedExercises } from "./exerciseLibrary";
 import { ExerciseImages } from "./ExerciseImages";
 import { ExercisePicker } from "./ExercisePicker";
 import { workoutLabel, type CompletedWorkout, type WorkoutKey } from "./sessionModel";
@@ -10,22 +10,19 @@ import "./plans.css";
 const newExercise = (): PlanExercise => ({ name: "", sets: "3", reps: "8–12", rest: "90 sec", warmup: "", cue: "", priority: "must", demos: [] });
 const exerciseNames = (exercise: PlanExercise) => exercise.alternatives ?? [exercise.name];
 
-export const PlanImageViewer = createContext<((image: { src: string; alt: string }) => void) | undefined>(undefined);
-
 function PlanThumbnail({ exercise }: { exercise: PlanExercise }) {
-  const demo = exercise.demos[0];
+  const demo = displayDemos(exercise)[0];
   const src = demo && exerciseImageSources(demo.slug)[0];
   return src ? <img key={src} className="plan-thumbnail" alt="" src={src} crossOrigin="anonymous"
     loading="lazy" onError={event => { event.currentTarget.hidden = true; }} /> : null;
 }
 
 function PlanPhotos({ exercise }: { exercise: PlanExercise }) {
-  const onOpen = useContext(PlanImageViewer);
-  const demos = exercise.demos.filter(demo => exerciseImageSources(demo.slug).length);
+  const demos = displayDemos(exercise).filter(demo => exerciseImageSources(demo.slug).length);
   if (!demos.length) return null;
   return <div className="plan-photos">{demos.map(demo =>
     <figure key={demo.slug}>
-      <ExerciseImages slug={demo.slug} label={demo.label} onOpen={onOpen} />
+      <ExerciseImages slug={demo.slug} label={demo.label} />
       {demos.length > 1 && <figcaption>{demo.label}</figcaption>}
     </figure>)}</div>;
 }

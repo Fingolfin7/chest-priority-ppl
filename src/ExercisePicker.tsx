@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { equipmentOptions, exerciseDefinition, muscleOptions, normalizeExerciseSearch, searchExercises } from "./exerciseLibrary";
+import { displayDemos, equipmentOptions, exerciseDefinition, muscleOptions, normalizeExerciseSearch, searchExercises } from "./exerciseLibrary";
 import { ExerciseImages } from "./ExerciseImages";
 import { ExpandableDescription } from "./ExpandableDescription";
 import { validatePlanExercises, type PlanExercise } from "./planModel";
@@ -22,6 +22,7 @@ export function ExercisePicker({ catalog, excluded = [], disabled = false, onSel
   const [equipment, setEquipment] = useState("");
   const [limit, setLimit] = useState(30);
   const [preview, setPreview] = useState<PlanExercise | null>(null);
+  const demo = preview && displayDemos(preview)[0];
   const [error, setError] = useState("");
   const available = searchExercises(catalog, query, muscle, equipment).filter((exercise) => !excluded.some((name) => normalizeExerciseSearch(name) === normalizeExerciseSearch(exercise.name)));
   const known = Boolean(exerciseDefinition(query)) || catalog.some((exercise) => normalizeExerciseSearch(exercise.name) === normalizeExerciseSearch(query));
@@ -51,7 +52,7 @@ export function ExercisePicker({ catalog, excluded = [], disabled = false, onSel
       <div className="exercise-library-preview-heading"><h4>{pickerLabel(preview.name)}</h4><button className="text-action" type="button" onClick={() => setPreview(null)}>Close preview</button></div>
       {related.length > 0 && <p>Also listed as {related.map(item => pickerLabel(item.name)).join(", ")}. Each name keeps its own history.</p>}
       {definition && <p>{definition.primaryMuscles.join(", ")} · {definition.equipment} · {definition.category}</p>}
-      {preview.demos[0] && <ExerciseImages key={preview.demos[0].slug} slug={preview.demos[0].slug} label={preview.name} />}
+      {demo && <ExerciseImages key={demo.slug} slug={demo.slug} label={preview.name} />}
       <ExpandableDescription key={preview.name} text={preview.cue} className="exercise-library-cue" />
       {definition && !["strength", "powerlifting", "strongman", "olympic weightlifting", "plyometrics"].includes(definition.category) && <p>This logger records reps, rather than time or distance.</p>}
       {prescriptions && <div className="exercise-library-prescription"><label>Sets<input maxLength={8} value={preview.sets} onChange={(event) => setPreview({ ...preview, sets: event.target.value })} /></label><label>Rep range<input maxLength={8} value={preview.reps} onChange={(event) => setPreview({ ...preview, reps: event.target.value })} /></label><label>Weight convention<select value={preview.loadSuffix ?? ""} onChange={(event) => setPreview({ ...preview, loadSuffix: event.target.value || undefined })}><option value="">Total weight / machine stack</option><option value=" each">Per dumbbell</option></select></label></div>}

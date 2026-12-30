@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { supplementalExercises } from '../src/data/supplementalExercises.ts';
+import { displayDemos, demoCreator, exerciseFromDefinition } from '../src/exerciseLibrary.ts';
 import test from 'node:test';
 import * as A from '@automerge/automerge';
 import { searchAliases } from '../src/data/exerciseAliases.ts';
@@ -10,6 +13,24 @@ import { validatePlanExercises, normalizePlanState } from '../src/planModel.ts';
 import { emptySyncSnapshot, createSyncDoc, projectSyncDoc } from '../src/peerSyncModel.ts';
 import { createJsonBackup, parseJsonBackup } from '../src/backup.ts';
 import { completeWorkout, addWorkoutToHistory } from '../src/sessionModel.ts';
+
+test('supplemental movements resolve two local poses even for unchanged older snapshots', () => {
+  for (const definition of supplementalExercises) {
+    const exercise = exerciseFromDefinition(definition);
+    const saved = { name: exercise.name, demos: [] };
+    assert.deepEqual(displayDemos(saved), exercise.demos, saved.name);
+    assert.deepEqual(saved.demos, []);
+    const [demo] = exercise.demos;
+    const sources = exerciseImageSources(demo.slug);
+    assert.deepEqual(sources, ['start', 'end'].map(pose => `./exercise-poses/v1/${definition.id}/${pose}.webp`));
+    const files = sources.map(path => readFileSync(new URL('../public/' + path, import.meta.url)));
+    for (const file of files) assert.equal(file.toString('ascii', 8, 12), 'WEBP');
+    assert.ok(!files[0].equals(files[1]), saved.name);
+  }
+  assert.equal(demoCreator(libraryDemoSlug('Standing_Cable_Fly')), 'Your Move');
+  assert.equal(demoCreator(libraryDemoSlug('Straight_Bar_Triceps_Pushdown')), 'Goulart');
+  assert.deepEqual(displayDemos({ name: 'My custom row', demos: [] }), []);
+});
 
 test('catalogue definitions have unique demo identities and compatible prescription snapshots', () => {
   assert.equal(exerciseDefinitions.length, 970);

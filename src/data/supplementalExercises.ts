@@ -3,7 +3,7 @@ import type { ExerciseDefinition } from "./exercises.ts";
 // Original cues, kept separate from the generated Free Exercise DB snapshot.
 // Keep names stable too: training history is keyed by the selected name.
 function strength(id: string, name: string, equipment: string, primary: string, secondaryMuscles: string[], cue: string): ExerciseDefinition {
-  return { id, name, equipment, primaryMuscles: [primary], secondaryMuscles, instructions: [cue], category: "strength", images: [] };
+  return { id, name, equipment, primaryMuscles: [primary], secondaryMuscles, instructions: [cue], category: "strength", images: [`${id}/start.webp`, `${id}/end.webp`] };
 }
 
 // The logger accepts whole reps. A hold or cardio interval is one effort.

@@ -30,14 +30,14 @@ import { OPEN_LIFT_GOALS_KEY } from "./LiftGoals";
 import { goalMarksReachedAt, type LiftGoalsData } from "./liftGoalModel";
 import { Nutrition } from "./Nutrition";
 import { PhotoProgress } from "./PhotoProgress";
-import { PlanImageViewer, PlanPanel, SessionPlanEditor } from "./PlanPanel";
+import { PlanPanel, SessionPlanEditor } from "./PlanPanel";
 import { currentPhase, mustDoFirst, programQueue, trainingForWorkout, normalizePlanState, phaseSequence, phaseProgramName, phaseProgramId, nextWorkoutForPhase, PLAN_STORAGE_KEY, type TrainingPhase, type PlanExercise, type PlanWorkouts } from "./planModel";
 import { createFreeSession, freeSessionCatalog, addFreeSessionExercise, addWorkoutExercise } from "./freeSession";
 import { FreeSessionPicker } from "./FreeSessionPicker";
 import { ExercisePicker } from "./ExercisePicker";
-import { ExerciseImages } from "./ExerciseImages";
+import { ExerciseImages, PlanImageViewer } from "./ExerciseImages";
 import { ExpandableDescription } from "./ExpandableDescription";
-import { recentExerciseNames, rememberedExercises } from "./exerciseLibrary";
+import { demoCreator, displayDemos, recentExerciseNames, rememberedExercises } from "./exerciseLibrary";
 import { workoutAccent } from "./workoutAccent";
 import "./app.css";
 import "./exerciseLibrary.css";
@@ -124,7 +124,7 @@ const exerciseWorkouts = Object.fromEntries(WORKOUT_SEQUENCE.flatMap((workout) =
 
 
 function DemoStrip({ demo, exercise, onOpen }: { demo: Demo; exercise: string; onOpen: (image: LightboxImage) => void }) {
-  return <figure className="demo-strip"><ExerciseImages key={demo.slug} slug={demo.slug} label={demo.label} onOpen={onOpen} /><figcaption>{demo.label}</figcaption><a className="image-source" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer" aria-label={`Public-domain image source for ${exercise}`}>source</a></figure>;
+  return <figure className="demo-strip"><ExerciseImages key={demo.slug} slug={demo.slug} label={demo.label} onOpen={onOpen} /><figcaption>{demo.label}</figcaption>{demoCreator(demo.slug) === "Free Exercise DB" && <a className="image-source" href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noreferrer" aria-label={`Image source for ${exercise}`}>source</a>}</figure>;
 }
 
 function WorkoutClock({ startedAt, endedAt }: { startedAt: string; endedAt?: string }) {
@@ -196,7 +196,7 @@ function ExerciseRow({ slot, exercise, index, choice, onOpen, history, draft, en
   const range = setRange(exercise.sets);
   const entries = Array.from({ length: Math.max(range.max, draft.length) }, (_, i) => draft[i] ?? { load: "", reps: "" });
   const previous = history[0];
-  const visibleDemos = choice ? exercise.demos.filter(demo => demo.label === choice.selected) : exercise.demos;
+  const visibleDemos = choice ? exercise.demos.filter(demo => demo.label === choice.selected) : displayDemos(exercise);
   const targets = entries.map((_, i) => setTarget(exercise.reps, history, i, range.min));
   const filled = fillTargets(entries, targets);
   const nextEmpty = entries.findIndex(entry => !hasReps(entry));
