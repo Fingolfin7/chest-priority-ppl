@@ -12,8 +12,8 @@ import { createJsonBackup, parseJsonBackup } from '../src/backup.ts';
 import { completeWorkout, addWorkoutToHistory } from '../src/sessionModel.ts';
 
 test('catalogue definitions have unique demo identities and compatible prescription snapshots', () => {
-  assert.equal(exerciseDefinitions.length, 924);
-  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 924);
+  assert.equal(exerciseDefinitions.length, 954);
+  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 954);
   const catalog = exerciseCatalog();
   for (const exercise of catalog) validatePlanExercises([exercise]);
   for (const original of legacyExerciseDefinitions) {
@@ -138,4 +138,74 @@ test('pushdowns can be picked and logged independently of the original cable exe
   const restored = parseJsonBackup(createJsonBackup(history, [session]));
   assert.deepEqual(history['Cable triceps pushdown'], old);
   for (const [, name] of variants) assert.equal(restored.sessions.find(item => item.exercise === name).sets[0].reps, '10');
+});
+
+test('search handles everyday spellings, ranks common lifts and separates fan bike from crunches', () => {
+  const catalog = exerciseCatalog([], ['Squat Jerk', 'Deadlift with Bands']);
+  for (const [query, name] of Object.entries({
+    'bench press': 'Barbell bench press', squat: 'Back squat', deadlift: 'Conventional deadlift',
+    'shoulder press': 'Dumbbell Shoulder Press', 'air bike': 'Fan bike', 'bicycle crunches': 'Air Bike',
+    'face pulls': 'Face Pull', 'cable flys': 'Standing mid-height cable fly', 'dumbbell flies': 'Dumbbell Flyes',
+    'glute bridges': 'Butt Lift (Bridge)', 'press ups': 'Pushups', situps: 'Sit-Up', skullcrushers: 'EZ-Bar Skullcrusher',
+    'single arm rope pressdowns': 'Single-arm rope triceps pushdown', 'ezbar push downs': 'EZ-bar cable triceps pushdown',
+    'db split squat': 'Dumbbell split squat', 'z press': 'Barbell Z press', 'band row': 'Resistance band row',
+  })) assert.equal(searchExercises(catalog, query)[0]?.name, name, query);
+  for (const query of ['abs', 'core', 'obliques', 'quads', 'delts', 'pecs', 'foam roller', "captain's chair", 'childs pose', 'runners stretch']) {
+    assert.ok(searchExercises(catalog, query).length, query);
+  }
+  assert.equal(exerciseDefinition('Air Bike').id, 'Air_Bike');
+  assert.equal(exerciseDefinition('Bulgarian split squat').id, 'Split_Squat_with_Dumbbells');
+});
+
+test('filters prioritise primary muscles and respect corrected equipment', () => {
+  const catalog = exerciseCatalog([], ['Dumbbell Shoulder Press', 'Machine Triceps Extension']);
+  const triceps = searchExercises(catalog, '', 'triceps');
+  assert.equal(triceps[0].name, 'Machine Triceps Extension');
+  assert.ok(triceps.some(item => item.name === 'Dumbbell Shoulder Press'));
+  for (const [name, muscle, equipment] of [
+    ['Cable Hip Adduction', 'adductors', 'cable'], ['Band Assisted Pull-Up', 'lats', 'bands'],
+    ['Bodyweight Walking Lunge', 'quadriceps', 'body only'], ['Lower Back Curl', 'lower back', 'body only'],
+    ['Smith Incline Shoulder Raise', 'shoulders', 'machine'], ['Close-Grip EZ Bar Curl', 'biceps', 'e-z curl bar'],
+  ]) assert.equal(searchExercises(catalog, name, muscle, equipment)[0]?.name, name);
+});
+
+test('collapse equivalent browse entries without changing old names, prescriptions or custom loads', () => {
+  const catalog = exerciseCatalog();
+  for (const [oldName, preferred] of [
+    ['Decline Smith Press', 'Smith Machine Decline Press'], ['Neck Press', 'Barbell Guillotine Bench Press'],
+    ['Triceps Overhead Extension with Rope', 'Cable Rope Overhead Triceps Extension'],
+    ['Push-Ups With Feet Elevated', 'Decline Push-Up'],
+  ]) {
+    assert.equal(searchExercises(catalog, oldName)[0]?.name, preferred);
+    assert.ok(!catalog.some(item => item.name === oldName));
+    const old = { ...catalog[0], name: oldName, cue: 'Keep my cue', demos: [] };
+    assert.deepEqual(searchExercises(exerciseCatalog([old]), oldName)[0], old);
+  }
+  const rdl = catalog.find(item => item.name === 'Dumbbell Romanian deadlift');
+  assert.equal(rdl.loadSuffix, ' each');
+  const saved = { ...rdl, loadSuffix: undefined, sets: '2', cue: '' };
+  const custom = { ...saved, name: 'DB RDL', cue: 'My cue' };
+  const results = exerciseCatalog([saved, custom]);
+  assert.deepEqual(results.find(item => item.name === custom.name), custom);
+  assert.deepEqual(results.find(item => item.name === saved.name), { ...saved, cue: rdl.cue });
+  assert.equal(saved.cue, '');
+  assert.equal(catalog.find(item => item.name === 'Dumbbell goblet squat').loadSuffix, undefined);
+});
+
+test('holds and cardio intervals survive logging and backup as individual efforts', () => {
+  const phase = defaultPlanState().phases[0];
+  const catalog = freeSessionCatalog(phase);
+  let active = createFreeSession(phase, '2026-10-04T10:00:00Z', 'efforts');
+  const drafts = {};
+  for (const query of ['wall sit', 'dead hang', 'copenhagen plank', 'hollow hold', 'fan bike', 'ski erg']) {
+    const [item] = searchExercises(catalog, query);
+    assert.equal(item.reps, '1');
+    assert.match(item.cue, /duration/);
+    active = addFreeSessionExercise(active, item);
+    drafts[item.name] = [{ load: '', reps: '1' }];
+  }
+  const { session } = completeWorkout({ active, definitions: active.training.exercises, drafts, bodyweight: '', note: '30 seconds each', endedAt: '2026-10-04T11:00:00Z' });
+  const restored = parseJsonBackup(createJsonBackup(addWorkoutToHistory({}, session), [session]));
+  assert.equal(restored.workouts[0].note, '30 seconds each');
+  assert.equal(restored.workouts[0].exercises.length, 6);
 });

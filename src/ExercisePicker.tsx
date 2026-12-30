@@ -3,6 +3,15 @@ import { equipmentOptions, exerciseDefinition, muscleOptions, normalizeExerciseS
 import { ExerciseImages } from "./ExerciseImages";
 import { ExpandableDescription } from "./ExpandableDescription";
 import { validatePlanExercises, type PlanExercise } from "./planModel";
+import { browseEquivalent } from "./data/exerciseMetadata";
+
+function pickerLabel(name: string) {
+  return name === "Air Bike" ? "Air Bike (bicycle crunch)" : name;
+}
+
+function movementId(id: string) {
+  return browseEquivalent[id] ?? id;
+}
 
 export function ExercisePicker({ catalog, excluded = [], disabled = false, onSelect, prescriptions = false }: {
   catalog: PlanExercise[]; excluded?: string[]; disabled?: boolean; onSelect: (exercise: PlanExercise) => void; prescriptions?: boolean;
@@ -17,6 +26,11 @@ export function ExercisePicker({ catalog, excluded = [], disabled = false, onSel
   const available = searchExercises(catalog, query, muscle, equipment).filter((exercise) => !excluded.some((name) => normalizeExerciseSearch(name) === normalizeExerciseSearch(exercise.name)));
   const known = Boolean(exerciseDefinition(query)) || catalog.some((exercise) => normalizeExerciseSearch(exercise.name) === normalizeExerciseSearch(query));
   const definition = preview ? exerciseDefinition(preview.name) : undefined;
+  const related = definition ? catalog.filter((item) => {
+    if (item.name === preview?.name) return false;
+    const other = exerciseDefinition(item.name);
+    return other && movementId(other.id) === movementId(definition.id);
+  }) : [];
   const choose = () => {
     if (!preview || disabled) return;
     try { validatePlanExercises([preview]); } catch (caught) { setError(caught instanceof Error ? caught.message : "Check this exercise's sets and reps."); return; }
@@ -28,13 +42,14 @@ export function ExercisePicker({ catalog, excluded = [], disabled = false, onSel
     <p className="exercise-library-count" role="status">{available.length} matching exercise{available.length === 1 ? "" : "s"}</p>
     <div className="exercise-library-results">{available.slice(0, limit).map((exercise) => {
       const info = exerciseDefinition(exercise.name);
-      return <button type="button" key={exercise.name} disabled={disabled} aria-pressed={preview?.name === exercise.name} onClick={() => { setPreview(structuredClone(exercise)); setError(""); }}><strong>{exercise.name}</strong><small>{info ? `${info.primaryMuscles.join(", ")} · ${info.equipment === "body only" ? "bodyweight" : info.equipment}` : "Your exercise"}</small><span aria-hidden="true">+</span></button>;
+      return <button type="button" key={exercise.name} disabled={disabled} aria-pressed={preview?.name === exercise.name} onClick={() => { setPreview(structuredClone(exercise)); setError(""); }}><strong>{pickerLabel(exercise.name)}</strong><small>{info ? `${info.primaryMuscles.join(", ")} · ${info.equipment === "body only" ? "bodyweight" : info.equipment}` : "Your exercise"}</small><span aria-hidden="true">+</span></button>;
     })}</div>
     {available.length > limit && <button type="button" className="text-action" onClick={() => setLimit(limit + 30)}>Show more exercises</button>}
     {!available.length && <p>No matching exercises. Try another search or clear the filters.</p>}
     {query.trim() && !known && !excluded.some((name) => normalizeExerciseSearch(name) === normalizeExerciseSearch(query)) && <button type="button" className={available.length ? "text-action" : "secondary-action"} disabled={disabled} onClick={() => { setPreview({ name: query.trim(), sets: "3", reps: "8–12", rest: "90 sec", warmup: "", cue: "", priority: "must", demos: [] }); setError(""); }}>{available.length ? `Not listed? Create “${query.trim()}”` : `Create “${query.trim()}”`}</button>}
     {preview && <section className="exercise-library-preview" aria-label="Exercise preview">
-      <div className="exercise-library-preview-heading"><h4>{preview.name}</h4><button className="text-action" type="button" onClick={() => setPreview(null)}>Close preview</button></div>
+      <div className="exercise-library-preview-heading"><h4>{pickerLabel(preview.name)}</h4><button className="text-action" type="button" onClick={() => setPreview(null)}>Close preview</button></div>
+      {related.length > 0 && <p>Also listed as {related.map(item => pickerLabel(item.name)).join(", ")}. Each name keeps its own history.</p>}
       {definition && <p>{definition.primaryMuscles.join(", ")} · {definition.equipment} · {definition.category}</p>}
       {preview.demos[0] && <ExerciseImages key={preview.demos[0].slug} slug={preview.demos[0].slug} label={preview.name} />}
       <ExpandableDescription key={preview.name} text={preview.cue} className="exercise-library-cue" />
