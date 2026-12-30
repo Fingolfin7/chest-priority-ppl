@@ -1,6 +1,10 @@
-import { exerciseDefinitions, EXERCISE_DB_REVISION, type ExerciseDefinition } from "./data/exercises.ts";
+import { exerciseDefinitions as upstreamExercises, EXERCISE_DB_REVISION, type ExerciseDefinition } from "./data/exercises.ts";
 import { legacyExerciseDefinitions } from "./legacyExerciseDefinitions.ts";
 import type { PlanExercise } from "./planModel.ts";
+import { supplementalExercises } from "./data/supplementalExercises.ts";
+import { searchAliases } from "./data/exerciseAliases.ts";
+
+export const exerciseDefinitions = [...upstreamExercises, ...supplementalExercises];
 
 // These aliases keep existing histories, drafts and checkpoints on their original names.
 const legacySourceIds: Record<string, string> = {
@@ -28,20 +32,32 @@ export const normalizeExerciseSearch = (name: string) => name.toLocaleLowerCase(
 export const libraryDemoSlug = (id: string) => `db-${id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 const bySlug = new Map(exerciseDefinitions.map((definition) => [libraryDemoSlug(definition.id), definition]));
 const legacyById = new Map(Object.entries(legacySourceIds).map(([name, id]) => [id, legacyExerciseDefinitions.find((definition) => definition.name === name)!]));
-const searchAliases: Record<string, string[]> = {
-  Romanian_Deadlift: ["rdl"],
-  Pushups: ["push up", "push ups", "press up", "press ups"],
-  Standing_Military_Press: ["overhead press", "ohp"],
-  Dumbbell_Bench_Press: ["db bench press", "flat dumbbell press"],
-};
+// Search spelling variants must never change catalog keys, exclusions or history.
+function searchKey(value: string) {
+  return normalizeExerciseSearch(value)
+    .replace(/\b(?:push|press) ?downs?\b/g, "pushdown")
+    .replace(/\b(pull|push|chin) ?ups?\b/g, "$1up")
+    .replace(/\bpull ?downs?\b/g, "pulldown")
+    .replace(/\b(v|straight|ez|t)bar\b/g, "$1 bar")
+    .replace(/\b(?:one|1) (arm|leg)\b/g, "single $1")
+    .replace(/\b(tricep|bicep)s?\b/g, "$1s")
+    .replace(/\bdb\b/g, "dumbbell").replace(/\bbb\b/g, "barbell").replace(/\bkb\b/g, "kettlebell")
+    .replace(/\b(curl|row|raise|dip|squat|lunge|swing|deadlift|extension|thrust|jack|burpee|kickback|crunch|press)(?:es|s)\b/g, "$1");
+}
+const searchableTokens = new Map<string, string[]>();
+const canonicalNames = new Map<string, ExerciseDefinition>();
 const definitionsByName = new Map<string, ExerciseDefinition>();
 for (const definition of exerciseDefinitions) {
-  definitionsByName.set(normalizeExerciseSearch(definition.name), definition);
   const legacy = legacyById.get(definition.id);
-  if (legacy) definitionsByName.set(normalizeExerciseSearch(legacy.name), definition);
-  for (const alias of searchAliases[definition.id] ?? []) definitionsByName.set(normalizeExerciseSearch(alias), definition);
+  canonicalNames.set(normalizeExerciseSearch(definition.name), definition);
+  if (legacy) canonicalNames.set(normalizeExerciseSearch(legacy.name), definition);
+  const names = [definition.name, legacy?.name ?? "", ...(searchAliases[definition.id] ?? [])].filter(Boolean);
+  for (const name of names) definitionsByName.set(searchKey(name), definition);
+  const terms = [...names, ...definition.primaryMuscles, ...definition.secondaryMuscles, definition.equipment];
+  if (definition.equipment === "body only") terms.push("bodyweight");
+  searchableTokens.set(definition.id, terms.flatMap((term) => searchKey(term).split(" ")));
 }
-export function exerciseDefinition(name: string) { return definitionsByName.get(normalizeExerciseSearch(name)); }
+export function exerciseDefinition(name: string) { return canonicalNames.get(normalizeExerciseSearch(name)) ?? definitionsByName.get(searchKey(name)); }
 
 // Definitions contain identity/instructions/images. The logger still receives a
 // prescription snapshot, keeping old backup and device-sync schemas compatible.
@@ -50,7 +66,7 @@ export function exerciseFromDefinition(definition: ExerciseDefinition): PlanExer
   return {
     name: legacy?.name ?? definition.name, sets: "3", reps: "8–12", rest: "90 sec", warmup: "", priority: "must",
     cue: legacy?.cue ?? definition.instructions.join("\n").slice(0, 2000),
-    demos: legacy ? structuredClone(legacy.demos) : [{ label: definition.name, slug: libraryDemoSlug(definition.id) }],
+    demos: legacy ? structuredClone(legacy.demos) : definition.images.length ? [{ label: definition.name, slug: libraryDemoSlug(definition.id) }] : [],
     ...(legacy?.loadSuffix ? { loadSuffix: legacy.loadSuffix } : {}),
   };
 }
@@ -86,17 +102,24 @@ export function rememberedExercises(phases: Array<{ workouts: Record<string, { e
   return [...logged, ...phases.flatMap((phase) => Object.values(phase.workouts).flatMap((workout) => workout.exercises)), ...active];
 }
 export function searchExercises(catalog: PlanExercise[], query: string, muscle = "", equipment = ""): PlanExercise[] {
-  const words = normalizeExerciseSearch(query).split(" ").filter(Boolean);
-  return catalog.filter((exercise) => {
+  const queryName = searchKey(query);
+  const words = queryName.split(" ").filter(Boolean);
+  const exact = exerciseDefinition(query);
+  const normalized = normalizeExerciseSearch(query);
+  const rank = (exercise: PlanExercise) => {
+    if (normalizeExerciseSearch(exercise.name) === normalized) return 0;
+    if (exact && exerciseDefinition(exercise.name) === exact) return 1;
+    return searchKey(exercise.name).startsWith(queryName) ? 2 : 3;
+  };
+  const matches = catalog.filter((exercise) => {
     const definition = exerciseDefinition(exercise.name);
     if (muscle && !definition?.primaryMuscles.includes(muscle) && !definition?.secondaryMuscles.includes(muscle)) return false;
     if (equipment && definition?.equipment !== equipment) return false;
-    const searchable = normalizeExerciseSearch([exercise.name, definition?.name ?? "", ...(searchAliases[definition?.id ?? ""] ?? []), ...(definition?.primaryMuscles ?? []), ...(definition?.secondaryMuscles ?? []), definition?.equipment ?? ""].join(" "));
-    return words.every((word) => searchable.split(" ").some((token) => token.startsWith(word)));
-  }).sort((a, b) => {
-    const queryName = normalizeExerciseSearch(query);
-    return Number(normalizeExerciseSearch(b.name) === queryName) - Number(normalizeExerciseSearch(a.name) === queryName);
+    if (!words.length) return true;
+    const tokens = definition ? searchableTokens.get(definition.id)! : searchKey(exercise.name).split(" ");
+    return words.every((word) => tokens.some((token) => token.startsWith(word)));
   });
+  return words.length ? matches.sort((a, b) => rank(a) - rank(b)) : matches;
 }
 export const muscleOptions = [...new Set(exerciseDefinitions.flatMap((definition) => [...definition.primaryMuscles, ...definition.secondaryMuscles]))].sort();
 export const equipmentOptions = [...new Set(exerciseDefinitions.map((definition) => definition.equipment))].sort();

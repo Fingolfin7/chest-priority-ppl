@@ -18,7 +18,7 @@ const bench = freeSessionCatalog(phase).find((exercise) => exercise.name === 'Ba
 
 test('catalog keeps programme prescriptions and separate alternative identities', () => {
   const catalog = freeSessionCatalog(phase);
-  assert.equal(catalog.length, 876);
+  assert.equal(catalog.length, 924);
   assert.equal(new Set(catalog.map((exercise) => exercise.name)).size, catalog.length);
   assert.equal(bench.sets, phase.workouts.push.exercises[0].sets);
   assert.equal(bench.reps, phase.workouts.push.exercises[0].reps);

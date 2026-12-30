@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as A from '@automerge/automerge';
-import { exerciseDefinitions } from '../src/data/exercises.ts';
+import { searchAliases } from '../src/data/exerciseAliases.ts';
 import { legacyExerciseDefinitions } from '../src/legacyExerciseDefinitions.ts';
-import { exerciseCatalog, exerciseDefinition, exerciseImageSources, EXERCISE_IMAGE_BASE, libraryDemoSlug, searchExercises, rememberedExercises } from '../src/exerciseLibrary.ts';
+import { exerciseDefinitions, exerciseCatalog, exerciseDefinition, exerciseImageSources, EXERCISE_IMAGE_BASE, libraryDemoSlug, searchExercises, rememberedExercises } from '../src/exerciseLibrary.ts';
 import { defaultPlanState } from '../src/defaultPlan.ts';
 import { freeSessionCatalog, addFreeSessionExercise, createFreeSession } from '../src/freeSession.ts';
 import { validatePlanExercises, normalizePlanState } from '../src/planModel.ts';
@@ -12,8 +12,8 @@ import { createJsonBackup, parseJsonBackup } from '../src/backup.ts';
 import { completeWorkout, addWorkoutToHistory } from '../src/sessionModel.ts';
 
 test('catalogue definitions have unique demo identities and compatible prescription snapshots', () => {
-  assert.equal(exerciseDefinitions.length, 876);
-  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 876);
+  assert.equal(exerciseDefinitions.length, 924);
+  assert.equal(new Set(exerciseDefinitions.map((item) => libraryDemoSlug(item.id))).size, 924);
   const catalog = exerciseCatalog();
   for (const exercise of catalog) validatePlanExercises([exercise]);
   for (const original of legacyExerciseDefinitions) {
@@ -31,7 +31,7 @@ test('search matches aliases and muscle/equipment filters without merging distin
   assert.equal(searchExercises(catalog, 'barbell bench press medium grip')[0].name, 'Barbell bench press');
   assert.ok(searchExercises(catalog, 'pull ups').some((item) => item.name === 'Pull-ups'));
   assert.ok(searchExercises(catalog, 'front squat').some((item) => item.name === 'Front Squat (Clean Grip)'));
-  assert.deepEqual(searchExercises(catalog, 'rdl').map((item) => item.name), ['Romanian Deadlift']);
+  assert.equal(searchExercises(catalog, 'rdl')[0].name, 'Romanian Deadlift');
   assert.equal(exerciseDefinition('rdl').name, 'Romanian Deadlift');
   const filtered = searchExercises(catalog, '', 'biceps', 'dumbbell');
   assert.ok(filtered.length > 10);
@@ -91,4 +91,51 @@ test('custom exercises are reusable from saved sessions and travel through the e
   assert.deepEqual(exerciseCatalog(rememberedExercises([], restored.workouts)).find((item) => item.name === custom.name), custom);
   const newer = { ...session, training: { ...session.training, exercises: [{ ...custom, reps: '12–20' }] } };
   assert.equal(exerciseCatalog(rememberedExercises([], [newer, session])).find((item) => item.name === custom.name).reps, '12–20');
+});
+
+test('all definitions and aliases resolve without masking existing identities', () => {
+  const catalog = exerciseCatalog();
+  for (const definition of exerciseDefinitions) assert.equal(exerciseDefinition(definition.name), definition);
+  for (const [id, aliases] of Object.entries(searchAliases)) {
+    for (const alias of aliases) {
+      assert.equal(exerciseDefinition(alias)?.id, id, alias);
+      assert.equal(exerciseDefinition(searchExercises(catalog, alias)[0].name)?.id, id, alias);
+    }
+  }
+  for (const [query, muscle, equipment, name] of [
+    ['DB RDL', 'hamstrings', 'dumbbell', 'Dumbbell Romanian deadlift'],
+    ['glute drive', 'glutes', 'machine', 'Machine hip thrust'],
+    ['reverse pec deck', 'shoulders', 'machine', 'Reverse Machine Flyes'],
+    ['pec deck', 'chest', 'machine', 'Butterfly'],
+    ['KB swings', 'glutes', 'kettlebells', 'Two-hand kettlebell swing'],
+    ['assisted pull ups', 'lats', 'machine', 'Machine-assisted pull-up'],
+    ['bodyweight hanging knee raises', 'abdominals', 'body only', 'Hanging knee raise'],
+  ]) assert.equal(searchExercises(catalog, query, muscle, equipment)[0]?.name, name);
+});
+
+test('pushdowns can be picked and logged independently of the original cable exercise', () => {
+  const phase = defaultPlanState().phases[0];
+  const catalog = freeSessionCatalog(phase, [], ['Cable triceps pushdown']);
+  const variants = [
+    ['straight bar cable tricep press downs', 'Straight-bar cable triceps pushdown'],
+    ['rope pushdowns', 'Triceps Pushdown - Rope Attachment'],
+    ['Vbar tricep push-down', 'Triceps Pushdown - V-Bar Attachment'],
+    ['underhand pressdown', 'Reverse Grip Triceps Pushdown'],
+    ['one arm cable pushdowns', 'Single-arm cable triceps pushdown'],
+    ['single arm reverse grip pressdown', 'Cable One Arm Tricep Extension'],
+  ];
+  let active = createFreeSession(phase, '2026-10-04T10:00:00Z', 'pushdowns');
+  const drafts = {};
+  for (const [query, name] of variants) {
+    const [selected] = searchExercises(catalog, query, 'triceps', 'cable');
+    assert.equal(selected?.name, name, query);
+    active = addFreeSessionExercise(active, selected);
+    drafts[name] = [{ load: '15', reps: '10' }];
+  }
+  const { session } = completeWorkout({ active, definitions: active.training.exercises, drafts, bodyweight: '', note: '', endedAt: '2026-10-04T11:00:00Z' });
+  const old = [{ id: 'old', savedAt: '2026-10-03T11:00:00Z', sets: [{ id: 'set', load: '10', reps: '8' }] }];
+  const history = addWorkoutToHistory({ 'Cable triceps pushdown': structuredClone(old) }, session);
+  const restored = parseJsonBackup(createJsonBackup(history, [session]));
+  assert.deepEqual(history['Cable triceps pushdown'], old);
+  for (const [, name] of variants) assert.equal(restored.sessions.find(item => item.exercise === name).sets[0].reps, '10');
 });
