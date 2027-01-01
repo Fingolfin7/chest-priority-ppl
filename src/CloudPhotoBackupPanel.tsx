@@ -18,7 +18,7 @@ export function CloudPhotoBackupPanel({ photos }: { photos: ProgressPhoto[] }) {
   const backedUp = photos.filter((photo) => photo.cloud?.owner === state.owner && photo.cloud?.status === "backed-up").length;
   useEffect(() => { void initializeCloudPhotoBackup(); }, []);
   return <section className="cloud-photo-backup" aria-labelledby="cloud-photo-backup-title">
-    <div className="cloud-photo-heading"><div><h3 id="cloud-photo-backup-title">Cloud backup</h3><p>Private copies you can recover after clearing browser data or switching devices.</p></div>
+    <div className="cloud-photo-heading"><div><h3 id="cloud-photo-backup-title">Cloud backup</h3><p>When enabled, backup downloads missing photos from your account automatically. Photos you remove here stay off this device unless you recover them.</p></div>
       <span className="cloud-photo-state" data-on={state.ready && state.available && state.enabled && state.signedIn ? "" : undefined}>{!state.ready ? "Checking availability…" : !state.available ? "Unavailable" : state.syncing ? "Syncing…" : state.enabled && state.signedIn ? "Enabled" : "Off"}</span>
     </div>
     {!state.ready ? null : !state.available ? <p>Not available yet. Photos stay on this device and Complete Backup still includes them.</p> : <>

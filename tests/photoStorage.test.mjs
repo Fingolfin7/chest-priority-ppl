@@ -323,8 +323,7 @@ test("saving compresses into private IndexedDB, emits change events, and exports
     assert.equal(confirmations, 1);
     assert.deepEqual([...new Set(preparations)], [pendingPhoto.id], "another account's photos and tombstoned photos never upload");
     assert.equal((await getProgressPhotos()).find((photo) => photo.id === pendingPhoto.id).cloud.status, "backed-up");
-    assert.equal(getCloudPhotoBackupState().recoverableCount, 1);
-    await recoverCloudPhotos();
+    assert.equal(getCloudPhotoBackupState().recoverableCount, 0, "sync automatically restores missing photos");
     const recovered = (await getProgressPhotos()).find((photo) => photo.id === cloudRecord.id);
     assert.equal(await photoChecksum(recovered.blob), cloudRecord.checksumSha256);
     assert.equal(recovered.cloud.owner, account);
@@ -335,6 +334,12 @@ test("saving compresses into private IndexedDB, emits change events, and exports
     Blob.prototype.arrayBuffer = function () { originalReads++; return originalArrayBuffer.call(this); };
     try { await syncCloudPhotos(); } finally { Blob.prototype.arrayBuffer = originalArrayBuffer; }
     assert.equal(originalReads, 0, "routine reconciliation does not rehash confirmed immutable originals");
+    await removePhotoWithCloudChoice(recovered, false);
+    await syncCloudPhotos();
+    assert.equal(getCloudPhotoBackupState().recoverableCount, 1);
+    assert.equal((await getProgressPhotos()).some((photo) => photo.id === recovered.id), false, "local removal survives automatic sync");
+    await recoverCloudPhotos();
+    assert.equal((await getProgressPhotos()).some((photo) => photo.id === recovered.id), true, "manual recovery overrides local removal");
     network.onLine = false;
     await removePhotoWithCloudChoice(recovered, true);
     assert.equal((await getProgressPhotos()).some((photo) => photo.id === recovered.id), false);

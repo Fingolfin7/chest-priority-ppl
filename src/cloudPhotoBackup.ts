@@ -19,7 +19,6 @@ let session: CloudPhotoSession | undefined;
 let initialized: Promise<void> | undefined;
 let generation = 0;
 let syncTimer: ReturnType<typeof setTimeout> | undefined;
-let manifest: CloudManifest = { photos: [], tombstones: [] };
 const subscribers = new Set<() => void>();
 export const subscribeCloudPhotoBackup = (listener: () => void) => { subscribers.add(listener); return () => { subscribers.delete(listener); }; };
 export const getCloudPhotoBackupState = () => snapshot;
@@ -36,7 +35,6 @@ function activeOwner() { return session && snapshot.enabled ? session.owner : un
 function applySession(value?: CloudPhotoSession) {
   generation += 1;
   session = value;
-  manifest = { photos: [], tombstones: [] };
   publish({ signedIn: Boolean(value), owner: value?.owner, email: value?.email, enabled: Boolean(value && preferences().enabled.includes(value.owner)), syncing: false, cloudCount: 0, recoverableCount: 0, deletionCount: value ? (preferences().deletions[value.owner] ?? []).length : 0 });
 }
 function scheduleSync() {
@@ -166,7 +164,10 @@ export function cloudPhotoStatus(photo: ProgressPhoto, state = snapshot): string
   return state.enabled && state.signedIn ? "Saved on device · backup pending" : "Saved on device · backup paused";
 }
 
-export async function syncCloudPhotos() {
+export function syncCloudPhotos() { return runPhotoSync(false); }
+export function recoverCloudPhotos() { return runPhotoSync(true); }
+
+async function runPhotoSync(includeRemoved: boolean) {
   if (!config || !session || !snapshot.enabled || snapshot.syncing || navigator.onLine === false) return;
   const run = generation;
   const owner = session.owner;
@@ -201,7 +202,6 @@ export async function syncCloudPhotos() {
       if (cursor) seenCursors.add(cursor);
     } while (cursor);
     assertCurrent();
-    manifest = complete;
     const deleted = new Set(complete.tombstones.map((entry) => entry.id));
     const records = await getProgressPhotos();
     const remote = new Map(complete.photos.map((photo) => [photo.id, photo]));
@@ -252,9 +252,27 @@ export async function syncCloudPhotos() {
       }
     }
     assertCurrent();
-    manifest.photos = [...remote.values()];
     const localIds = new Set(records.map((photo) => photo.id));
-    publish({ cloudCount: manifest.photos.length, recoverableCount: manifest.photos.filter((photo) => !localIds.has(photo.id)).length, deletionCount: (preferences().deletions[owner] ?? []).length });
+    const latest = preferences();
+    const removed = new Set(latest.removed[owner]);
+    const deleting = new Set(latest.deletions[owner]);
+    const missing = [...remote.values()].filter(({ id }) => !localIds.has(id) && !deleted.has(id) && !deleting.has(id));
+    publish({ cloudCount: remote.size, recoverableCount: missing.length, deletionCount: deleting.size });
+    // Only explicit recovery may bring back photos removed on this device.
+    for (const photo of missing) {
+      if (!includeRemoved && removed.has(photo.id)) continue;
+      assertCurrent();
+      const download = await request<{ url: string; photo: CloudMetadata }>(`/photos/${encodeURIComponent(photo.id)}/download`, token);
+      assertCurrent();
+      const response = await cloudPhotoFetch(download.url, {}, 90_000);
+      if (!response.ok) throw new Error("Could not recover a photo. Your cloud backup is still safe; try again.");
+      const blob = await response.blob();
+      if (blob.size !== photo.size || await photoChecksum(blob) !== photo.checksumSha256) throw new Error("The recovered photo could not be verified. Try recovering it again.");
+      assertCurrent();
+      await restoreCloudProgressPhoto({ id: photo.id, date: photo.date, view: photo.view, mimeType: photo.mimeType, blob, createdAt: photo.createdAt, cloud: { owner, status: "backed-up", checksumSha256: photo.checksumSha256 } });
+      assertCurrent();
+      publish({ recoverableCount: snapshot.recoverableCount - 1 });
+    }
   } catch (error) {
     if (run === generation) publish({ error: errorMessage(error) });
   } finally {
@@ -279,34 +297,6 @@ export async function associateExistingCloudPhotos() {
     }
     await syncCloudPhotos();
   } catch (error) { publish({ error: errorMessage(error) }); }
-}
-
-export async function recoverCloudPhotos() {
-  if (!config || !session || !snapshot.enabled || snapshot.syncing) return;
-  const run = generation;
-  const owner = session.owner;
-  publish({ syncing: true, error: "" });
-  try {
-    const refreshed = await refreshCloudPhotoSession(config, session);
-    if (run !== generation) return;
-    session = refreshed;
-    storeCloudPhotoSession(refreshed);
-    const existing = new Set((await getProgressPhotos()).map((photo) => photo.id));
-    for (const photo of manifest.photos) {
-      if (run !== generation) return;
-      if (existing.has(photo.id)) continue;
-      const download = await request<{ url: string; photo: CloudMetadata }>(`/photos/${encodeURIComponent(photo.id)}/download`, refreshed.accessToken);
-      if (run !== generation) return;
-      const response = await cloudPhotoFetch(download.url, {}, 90_000);
-      if (!response.ok) throw new Error("Could not recover a photo. Your cloud backup is still safe; try again.");
-      const blob = await response.blob();
-      if (blob.size !== photo.size || await photoChecksum(blob) !== photo.checksumSha256) throw new Error("The recovered photo could not be verified. Try recovering it again.");
-      if (run !== generation) return;
-      await restoreCloudProgressPhoto({ id: photo.id, date: photo.date, view: photo.view, mimeType: photo.mimeType, blob, createdAt: photo.createdAt, cloud: { owner, status: "backed-up", checksumSha256: photo.checksumSha256 } });
-    }
-    publish({ recoverableCount: 0 });
-  } catch (error) { if (run === generation) publish({ error: errorMessage(error) }); }
-  finally { if (run === generation) publish({ syncing: false }); }
 }
 
 /** Local removal never means cloud deletion. Explicit cloud removal is queued durably. */

@@ -92,10 +92,13 @@ async function createPage(seedAccount, missingConfig = false) {
   });
   const page = await context.newPage(); page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(appUrl);
+  await openPhotos(page);
+  return { page, context };
+}
+async function openPhotos(page) {
   await page.getByRole("button", { name: "Progress", exact: true }).click();
   await page.getByRole("tab", { name: "Photos", exact: true }).click();
-  await page.getByRole("heading", { name: "Progress photos", exact: true }).waitFor();
-  return { page, context };
+  await page.getByText("Storage and backups", { exact: true }).click();
 }
 async function until(page, predicate, description) {
   await page.waitForFunction(predicate, undefined, { timeout: 30_000 }).catch(() => { throw new Error(`Timed out: ${description}`); });
@@ -119,6 +122,8 @@ try {
   await page.getByText("Saved on device", { exact: true }).waitFor();
   assert.equal(uploadAttempts.length, 0);
   await page.getByRole("button", { name: "Enable backup & sign in", exact: true }).click();
+  await page.waitForURL(/code=synthetic-code/);
+  await openPhotos(page);
   await page.getByRole("button", { name: "Back up 1 existing photo", exact: true }).waitFor();
   assert.equal(uploadAttempts.length, 0, "existing photos require explicit account association");
   await page.getByRole("button", { name: "Back up 1 existing photo", exact: true }).click();
@@ -133,7 +138,7 @@ try {
   await page.getByRole("button", { name: "Retry backup", exact: true }).click();
   await until(page, () => document.querySelectorAll(".photo-cloud-status").length === 2 && [...document.querySelectorAll(".photo-cloud-status")].every((node) => node.textContent === "Backed up"), "failed photo retry confirms backup");
   await page.reload();
-  await page.getByRole("heading", { name: "Progress photos", exact: true }).waitFor();
+  await openPhotos(page);
   assert.equal((await records(page)).length, 2, "reload keeps photos and account binding");
   await page.evaluate(({ session }) => {
     localStorage.setItem("rolling-ppl:cloud-photo-session", JSON.stringify(session));
@@ -150,11 +155,17 @@ try {
   // Fresh browser context has no IndexedDB or preferences from the first device.
   const { page: recovery, context: recoveryContext } = await createPage();
   await recovery.getByRole("button", { name: "Enable backup & sign in", exact: true }).click();
-  await recovery.getByRole("button", { name: "Recover 2 photos", exact: true }).waitFor();
-  assert.equal((await records(recovery)).length, 0);
-  await recovery.getByRole("button", { name: "Recover 2 photos", exact: true }).click();
+  await recovery.waitForURL(/code=synthetic-code/);
+  await openPhotos(recovery);
   await until(recovery, () => document.querySelectorAll(".photo-cloud-status").length === 2, "cloud recovery recreates local originals");
   assert.deepEqual((await records(recovery)).map((photo) => photo.id).sort(), [firstId, pending.id].sort());
+  await recovery.locator(".photo-card").first().getByRole("button", { name: "Delete", exact: true }).click();
+  await recovery.getByRole("button", { name: "Delete photo", exact: true }).click();
+  await recovery.getByRole("button", { name: "Recover 1 photo", exact: true }).waitFor();
+  await worker(recovery, "syncCloudPhotos");
+  assert.equal((await records(recovery)).length, 1, "automatic sync respects device-only removal");
+  await recovery.getByRole("button", { name: "Recover 1 photo", exact: true }).click();
+  await until(recovery, () => document.querySelectorAll(".photo-cloud-status").length === 2, "explicit recovery restores removed photos");
   await recoveryContext.setOffline(true);
   await recovery.locator(".photo-card").first().getByRole("button", { name: "Delete", exact: true }).click();
   await recovery.getByLabel(/Also delete its cloud backup/).check();
@@ -176,7 +187,10 @@ try {
   await recovery.screenshot({ path: "outputs/cloud-photo-backup/recovered-mobile.png", fullPage: true });
   assert.equal(await recovery.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
   const { page: offlinePage, context: offlineContext } = await createPage("account-c");
-  await offlinePage.getByText(/New photos are saved here first/).waitFor();
+  const { page: phone, context: phoneContext } = await createPage("account-c");
+  await phone.getByText(/0 in your cloud collection/).waitFor();
+  await phoneContext.setOffline(true);
+  await offlinePage.getByText(/New photos back up automatically/).waitFor();
   await offlineContext.setOffline(true);
   await addPhoto(offlinePage, "#c97665");
   await offlinePage.getByText("Saved on device · backup pending", { exact: true }).waitFor();
@@ -184,6 +198,9 @@ try {
   await offlineContext.setOffline(false);
   await offlinePage.getByText("Backed up", { exact: true }).waitFor();
   assert.equal(getAccount("account-c").photos.size, 1, "online event uploads a photo saved offline automatically");
+  await phoneContext.setOffline(false);
+  await phone.getByText("Backed up", { exact: true }).waitFor();
+  assert.equal((await records(phone))[0].id, (await records(offlinePage))[0].id, "reconnecting phone automatically downloads laptop photo");
   failUploads = true;
   await addPhoto(offlinePage, "#6682a5");
   await offlinePage.getByText(/This photo could not upload/).waitFor();
@@ -191,9 +208,12 @@ try {
   await offlinePage.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await until(offlinePage, () => document.querySelectorAll(".photo-cloud-status").length === 2 && [...document.querySelectorAll(".photo-cloud-status")].every((node) => node.textContent === "Backed up"), "foreground resume retries a pending upload without reopening the window");
   assert.equal(getAccount("account-c").photos.size, 2);
+  await phone.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await until(phone, () => document.querySelectorAll(".photo-cloud-status").length === 2, "returning to phone downloads the next photo");
+  assert.deepEqual((await records(phone)).map(p => p.id).sort(), (await records(offlinePage)).map(p => p.id).sort());
   const { page: unavailable } = await createPage(undefined, true);
-  await unavailable.getByText(/Cloud backup is not available yet/).waitFor();
+  await unavailable.getByText(/Not available yet/).waitFor();
   assert.equal(await unavailable.locator(".cloud-photo-backup .photo-progress-error").count(), 0, "missing config served as HTML does not expose a parser error");
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ passed: true, uploadAttempts: uploadAttempts.length, authenticatedApiCalls: apiCalls.length, accountACloudPhotos: getAccount("account-a").photos.size, accountBCloudPhotos: getAccount("account-b").photos.size, scenarios: ["PKCE sign-in", "explicit existing-photo association", "new-photo automatic upload", "upload failure and retry", "reload session", "account isolation", "fresh-browser sign-in and recovery", "queued offline deletion", "stale-device tombstone", "offline capture and automatic reconnect upload", "foreground resume retry", "HTML config fallback"], screenshots: "outputs/cloud-photo-backup" }, null, 2));
+  console.log(JSON.stringify({ passed: true, uploadAttempts: uploadAttempts.length, authenticatedApiCalls: apiCalls.length, accountACloudPhotos: getAccount("account-a").photos.size, accountBCloudPhotos: getAccount("account-b").photos.size, scenarios: ["PKCE sign-in", "explicit existing-photo association", "new-photo automatic upload", "upload failure and retry", "reload session", "account isolation", "automatic sign-in recovery", "device-only removal and manual recovery", "queued offline deletion", "stale-device tombstone", "offline capture and automatic reconnect upload", "foreground resume retry", "HTML config fallback"], screenshots: "outputs/cloud-photo-backup" }, null, 2));
 } finally { await Promise.all(contexts.map((context) => context.close())); await browser.close(); }
